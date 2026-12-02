@@ -2,17 +2,25 @@ package com.antara.app;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.InputType;
+import android.util.Patterns;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.antara.app.data.AntaraDatabaseHelper;
+import com.antara.app.data.CloudConfig;
 import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.SessionManager;
 import com.antara.app.utils.ThemeHelper;
+
+import java.util.Random;
 
 public class RegisterActivity extends AppCompatActivity {
 
@@ -57,16 +65,21 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     private void handleRegister() {
-        String name = etName.getText().toString().trim();
-        String email = etEmail.getText().toString().trim();
-        String password = etPassword.getText().toString().trim();
-        String phone = etPhone.getText().toString().trim();
-        String contactName = etContactName.getText().toString().trim();
-        String contactPhone = etContactPhone.getText().toString().trim();
-        String contactEmail = etContactEmail.getText().toString().trim();
+        final String name = etName.getText().toString().trim();
+        final String email = etEmail.getText().toString().trim();
+        final String password = etPassword.getText().toString().trim();
+        final String phone = etPhone.getText().toString().trim();
+        final String contactName = etContactName.getText().toString().trim();
+        final String contactPhone = etContactPhone.getText().toString().trim();
+        final String contactEmail = etContactEmail.getText().toString().trim();
 
         if (name.isEmpty() || email.isEmpty() || password.isEmpty()) {
             Toast.makeText(this, "Please fill in your name, email, and password.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            Toast.makeText(this, "Please enter a valid email address.", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -75,14 +88,126 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
+        if (dbHelper.isEmailExists(email)) {
+            Toast.makeText(this, "An account with this email already exists on this device.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (CloudConfig.isConfigured(this)) {
+            btnSubmit.setEnabled(false);
+            btnSubmit.setText("Sending verification...");
+            CloudSyncManager.sendSignupVerificationEmailAsync(this, email, password, (sent, msg) -> {
+                btnSubmit.setEnabled(true);
+                btnSubmit.setText("Create account");
+                if (sent) {
+                    showEmailVerificationDialog(true, null, name, email, password, phone, contactName, contactPhone, contactEmail);
+                } else {
+                    String localCode = generateOtp();
+                    showEmailVerificationDialog(false, localCode, name, email, password, phone, contactName, contactPhone, contactEmail);
+                }
+            });
+        } else {
+            String localCode = generateOtp();
+            showEmailVerificationDialog(false, localCode, name, email, password, phone, contactName, contactPhone, contactEmail);
+        }
+    }
+
+    private String generateOtp() {
+        return String.valueOf(100000 + new Random().nextInt(900000));
+    }
+
+    private void showEmailVerificationDialog(final boolean isCloudEmail,
+                                             final String localCode,
+                                             final String name,
+                                             final String email,
+                                             final String password,
+                                             final String phone,
+                                             final String contactName,
+                                             final String contactPhone,
+                                             final String contactEmail) {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 20, getResources().getDisplayMetrics());
+        container.setPadding(pad, pad / 2, pad, 0);
+
+        final EditText etCode = new EditText(this);
+        etCode.setHint("Enter 6-digit verification code");
+        etCode.setInputType(InputType.TYPE_CLASS_NUMBER);
+        etCode.setSingleLine(true);
+        container.addView(etCode);
+
+        String message = isCloudEmail
+                ? "We sent a 6-digit verification code to " + email + ". Enter it below to verify your email and create your account."
+                : "Offline verification: enter this 6-digit code to verify " + email + " on this device.\n\nVerification code: " + localCode;
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Verify your email")
+                .setMessage(message)
+                .setView(container)
+                .setCancelable(false)
+                .setPositiveButton("Verify & create", null)
+                .setNeutralButton("Resend code", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        dialog.setOnShowListener(d -> {
+            Button btnVerify = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            Button btnResend = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+
+            btnVerify.setOnClickListener(v -> {
+                String entered = etCode.getText().toString().trim();
+                if (entered.isEmpty()) {
+                    Toast.makeText(RegisterActivity.this, "Please enter the verification code.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                if (isCloudEmail) {
+                    btnVerify.setEnabled(false);
+                    CloudSyncManager.verifySignupOtpAsync(RegisterActivity.this, email, entered, (ok, msg) -> {
+                        btnVerify.setEnabled(true);
+                        if (ok) {
+                            dialog.dismiss();
+                            completeRegistration(name, email, password, phone, contactName, contactPhone, contactEmail);
+                        } else {
+                            Toast.makeText(RegisterActivity.this, "That code didn't match or expired.", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                } else {
+                    if (entered.equals(localCode)) {
+                        dialog.dismiss();
+                        completeRegistration(name, email, password, phone, contactName, contactPhone, contactEmail);
+                    } else {
+                        Toast.makeText(RegisterActivity.this, "That code didn't match. Please try again.", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+
+            btnResend.setOnClickListener(v -> {
+                if (isCloudEmail) {
+                    CloudSyncManager.sendSignupVerificationEmailAsync(RegisterActivity.this, email, password, (sent, msg) ->
+                            Toast.makeText(RegisterActivity.this, sent ? "Verification email resent." : "Could not resend right now.", Toast.LENGTH_SHORT).show());
+                } else {
+                    String newCode = generateOtp();
+                    dialog.dismiss();
+                    showEmailVerificationDialog(false, newCode, name, email, password, phone, contactName, contactPhone, contactEmail);
+                }
+            });
+        });
+
+        dialog.show();
+    }
+
+    private void completeRegistration(String name, String email, String password, String phone,
+                                      String contactName, String contactPhone, String contactEmail) {
         long userId = dbHelper.registerUser(name, email, password, phone, contactName, contactPhone, contactEmail);
         if (userId != -1) {
+            dbHelper.setVerification(userId, AntaraDatabaseHelper.COL_USER_EMAIL_VERIFIED, true);
             String passwordHash = AntaraDatabaseHelper.hashPassword(password);
             CloudSyncManager.registerUserAsync(this, userId, name, email, passwordHash,
                     phone, contactName, contactPhone, contactEmail);
 
             sessionManager.setLogin(userId, name, email);
-            Toast.makeText(this, "Account created and saved.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Email verified. Welcome to Antara.", Toast.LENGTH_SHORT).show();
             Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);

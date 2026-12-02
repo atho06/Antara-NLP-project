@@ -225,8 +225,13 @@ public class SettingsActivity extends AppCompatActivity {
         AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
 
         if (profile != null) {
+            boolean emailVerified = dbHelper.isEmailVerified(userId);
             tvName.setText(profile.fullName);
-            tvEmail.setText(!profile.email.isEmpty() ? profile.email + " • Saved on this device" : "Personal details stay on this device");
+            if (!profile.email.isEmpty()) {
+                tvEmail.setText(profile.email + (emailVerified ? " • Verified" : " • Saved on this device"));
+            } else {
+                tvEmail.setText("Personal details stay on this device");
+            }
             if (tvPhone != null) {
                 tvPhone.setText(!profile.phone.isEmpty() ? profile.phone : "No phone number added");
             }

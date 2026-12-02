@@ -350,6 +350,30 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
         return rows > 0;
     }
 
+    public boolean isEmailExists(String email) {
+        if (email == null || email.trim().isEmpty()) return false;
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor c = db.query(TABLE_USERS, new String[]{COL_USER_ID},
+                COL_USER_EMAIL + "=?", new String[]{email.trim().toLowerCase(Locale.ROOT)},
+                null, null, null);
+        boolean exists = (c != null && c.moveToFirst());
+        if (c != null) c.close();
+        return exists;
+    }
+
+    public boolean isEmailVerified(long userId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor c = db.query(TABLE_USERS, new String[]{COL_USER_EMAIL_VERIFIED},
+                COL_USER_ID + "=?", new String[]{String.valueOf(userId)},
+                null, null, null);
+        boolean verified = false;
+        if (c != null && c.moveToFirst()) {
+            verified = c.getInt(0) == 1;
+            c.close();
+        }
+        return verified;
+    }
+
     // Save Session Record (with optional emotionsLog)
     public long saveSession(long userId, int durationMinutes, String category, 
                             String dominantEmotion, String summary, int exchangesCount) {

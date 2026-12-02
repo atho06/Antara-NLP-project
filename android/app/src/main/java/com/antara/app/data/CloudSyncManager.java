@@ -44,6 +44,71 @@ public class CloudSyncManager {
         void onComplete(boolean success, String message);
     }
 
+    public static void sendSignupVerificationEmailAsync(final Context context,
+                                                        final String email,
+                                                        final String password,
+                                                        final SyncCallback callback) {
+        final Context appCtx = context.getApplicationContext();
+        EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                boolean sent = false;
+                if (CloudConfig.isConfigured(appCtx)) {
+                    try {
+                        JSONObject body = new JSONObject();
+                        body.put("email", email.trim().toLowerCase(Locale.ROOT));
+                        body.put("password", password);
+                        String resp = httpRequest(appCtx, "POST", "/auth/v1/signup", body.toString(), null);
+                        sent = (resp != null);
+                    } catch (Exception ignored) {}
+                }
+                final boolean finalSent = sent;
+                MAIN_HANDLER.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (callback != null) {
+                            callback.onComplete(finalSent, finalSent
+                                    ? "Verification email sent"
+                                    : "Offline verification mode");
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    public static void verifySignupOtpAsync(final Context context,
+                                            final String email,
+                                            final String code,
+                                            final SyncCallback callback) {
+        final Context appCtx = context.getApplicationContext();
+        EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                boolean ok = false;
+                if (CloudConfig.isConfigured(appCtx)) {
+                    try {
+                        JSONObject body = new JSONObject();
+                        body.put("type", "signup");
+                        body.put("email", email.trim().toLowerCase(Locale.ROOT));
+                        body.put("token", code.trim());
+                        String resp = httpRequest(appCtx, "POST", "/auth/v1/verify", body.toString(), null);
+                        ok = (resp != null);
+                    } catch (Exception ignored) {}
+                }
+                final boolean finalOk = ok;
+                MAIN_HANDLER.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (callback != null) {
+                            callback.onComplete(finalOk, finalOk ? "Email verified" : "Invalid or expired code");
+                        }
+                    }
+                });
+            }
+        });
+    }
+
     public static void registerUserAsync(final Context context,
                                          final long localUserId,
                                          final String name,
