@@ -24,7 +24,6 @@ import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.data.DraftSessionManager;
 import com.antara.app.data.SessionManager;
 import com.antara.app.models.SessionRecord;
-import com.antara.app.models.UserProfile;
 import com.antara.app.utils.ThemeHelper;
 
 import java.text.SimpleDateFormat;
@@ -327,7 +326,7 @@ public class MainActivity extends AppCompatActivity {
         highlightDot(dotSat, dayOfWeek == Calendar.SATURDAY);
 
         // Cycle rhythm and music
-        UserProfile profile = dbHelper.getUserProfile(userId);
+        AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
         if (profile != null && profile.menstrualPhase != null && !profile.menstrualPhase.equals("not_tracking")) {
             if (tvCycleHomeTitle != null) {
                 tvCycleHomeTitle.setText("Moving with your cycle");

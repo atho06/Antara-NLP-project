@@ -17,7 +17,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.SessionManager;
-import com.antara.app.models.UserProfile;
 import com.antara.app.utils.EmergencyContactHelper;
 import com.antara.app.utils.ThemeHelper;
 
@@ -26,7 +25,7 @@ public class HumanSupportActivity extends AppCompatActivity {
     private SessionManager sessionManager;
     private AntaraDatabaseHelper dbHelper;
     private long userId;
-    private UserProfile userProfile;
+    private AntaraDatabaseHelper.UserProfile userProfile;
 
     private TextView tvTrustedContactSub;
     private Button btnTrustedContact;
