@@ -32,8 +32,6 @@
     <color name="crisis_bg">#2A181B</color>
     <color name="crisis_stroke">#5C2E33</color>
     <color name="crisis_text">#FEB2B2</color>
-    <color name="switch_thumb">#B795E0</color>
-    <color name="switch_track">#4D405C</color>
 
     <!-- Reflection bubble aliases -->
     <color name="bot_bubble">#261E32</color>

@@ -32,8 +32,6 @@
     <color name="crisis_bg">#FDF2F2</color>
     <color name="crisis_stroke">#F2C6C6</color>
     <color name="crisis_text">#8E1F1F</color>
-    <color name="switch_thumb">#7250A2</color>
-    <color name="switch_track">#CFC3DC</color>
 
     <!-- Specific Theme Tokens for Explicit Theme Overlays -->
     <!-- Light Theme -->
