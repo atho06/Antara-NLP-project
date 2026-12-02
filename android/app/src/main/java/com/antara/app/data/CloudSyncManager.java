@@ -81,6 +81,53 @@ public class CloudSyncManager {
                                             final String email,
                                             final String code,
                                             final SyncCallback callback) {
+        verifyOtpInternalAsync(context, "signup", email, code, callback);
+    }
+
+    public static void sendExistingUserEmailOtpAsync(final Context context,
+                                                     final String email,
+                                                     final SyncCallback callback) {
+        final Context appCtx = context.getApplicationContext();
+        EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                boolean sent = false;
+                if (CloudConfig.isConfigured(appCtx)) {
+                    try {
+                        JSONObject body = new JSONObject();
+                        body.put("email", email.trim().toLowerCase(Locale.ROOT));
+                        body.put("create_user", false);
+                        String resp = httpRequest(appCtx, "POST", "/auth/v1/otp", body.toString(), null);
+                        sent = (resp != null);
+                    } catch (Exception ignored) {}
+                }
+                final boolean finalSent = sent;
+                MAIN_HANDLER.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (callback != null) {
+                            callback.onComplete(finalSent, finalSent
+                                    ? "Verification email sent"
+                                    : "Offline verification mode");
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    public static void verifyExistingUserEmailOtpAsync(final Context context,
+                                                       final String email,
+                                                       final String code,
+                                                       final SyncCallback callback) {
+        verifyOtpInternalAsync(context, "email", email, code, callback);
+    }
+
+    private static void verifyOtpInternalAsync(final Context context,
+                                               final String type,
+                                               final String email,
+                                               final String code,
+                                               final SyncCallback callback) {
         final Context appCtx = context.getApplicationContext();
         EXECUTOR.execute(new Runnable() {
             @Override
@@ -89,7 +136,7 @@ public class CloudSyncManager {
                 if (CloudConfig.isConfigured(appCtx)) {
                     try {
                         JSONObject body = new JSONObject();
-                        body.put("type", "signup");
+                        body.put("type", type);
                         body.put("email", email.trim().toLowerCase(Locale.ROOT));
                         body.put("token", code.trim());
                         String resp = httpRequest(appCtx, "POST", "/auth/v1/verify", body.toString(), null);

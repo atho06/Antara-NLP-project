@@ -18,6 +18,7 @@ import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.data.CloudConfig;
 import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.SessionManager;
+import com.antara.app.utils.EmergencyContactHelper;
 import com.antara.app.utils.ThemeHelper;
 
 import java.util.Random;
@@ -202,16 +203,37 @@ public class RegisterActivity extends AppCompatActivity {
         long userId = dbHelper.registerUser(name, email, password, phone, contactName, contactPhone, contactEmail);
         if (userId != -1) {
             dbHelper.setVerification(userId, AntaraDatabaseHelper.COL_USER_EMAIL_VERIFIED, true);
+            boolean hasEmergencyContact = !contactPhone.isEmpty() || !contactEmail.isEmpty();
+            if (hasEmergencyContact) {
+                dbHelper.setVerification(userId, AntaraDatabaseHelper.COL_USER_CONTACT_VERIFIED, true);
+            }
             String passwordHash = AntaraDatabaseHelper.hashPassword(password);
             CloudSyncManager.registerUserAsync(this, userId, name, email, passwordHash,
                     phone, contactName, contactPhone, contactEmail);
 
             sessionManager.setLogin(userId, name, email);
             Toast.makeText(this, "Email verified. Welcome to Antara.", Toast.LENGTH_SHORT).show();
-            Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
+
+            if (hasEmergencyContact) {
+                EmergencyContactHelper.notifyEmergencyContact(
+                        this,
+                        name,
+                        contactName.isEmpty() ? "Trusted contact" : contactName,
+                        contactPhone,
+                        contactEmail,
+                        () -> {
+                            Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
+                            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                            startActivity(intent);
+                            finish();
+                        }
+                );
+            } else {
+                Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
+                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
+                finish();
+            }
         } else {
             Toast.makeText(this, "An account with this email already exists on this device.", Toast.LENGTH_SHORT).show();
         }

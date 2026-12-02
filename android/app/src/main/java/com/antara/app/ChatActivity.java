@@ -38,6 +38,7 @@ import com.antara.app.nlp.ConversationalEngine;
 import com.antara.app.nlp.CrisisClassifier;
 import com.antara.app.nlp.NLPEmotionAnalyzer;
 import com.antara.app.nlp.QuestionBank;
+import com.antara.app.utils.EmergencyContactHelper;
 import com.antara.app.utils.ThemeHelper;
 
 import java.util.ArrayList;
@@ -572,7 +573,18 @@ public class ChatActivity extends AppCompatActivity {
                     return;
                 }
                 if (name.isEmpty()) name = "Trusted Contact";
-                saveEmergencyContactAndNotify(name, phone, email);
+                final String finalName = name;
+                EmergencyContactHelper.verifyUserEmailBeforeAction(
+                        ChatActivity.this,
+                        sessionManager.getUserEmail(),
+                        "emergency contact",
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                saveEmergencyContactAndNotify(finalName, phone, email);
+                            }
+                        }
+                );
             }
         });
 
@@ -583,6 +595,16 @@ public class ChatActivity extends AppCompatActivity {
     private void saveEmergencyContactAndNotify(String name, String phone, String email) {
         long userId = sessionManager.getUserId();
         dbHelper.updateEmergencyContact(userId, name, phone, email);
+        dbHelper.setVerification(userId, AntaraDatabaseHelper.COL_USER_CONTACT_VERIFIED, true);
+        CloudSyncManager.syncUserNowAsync(this, userId, null);
+
+        EmergencyContactHelper.notifyEmergencyContact(
+                this,
+                sessionManager.getUserName(),
+                name,
+                phone,
+                email
+        );
 
         StringBuilder sb = new StringBuilder();
         sb.append("Emergency contact saved on this device:\n");

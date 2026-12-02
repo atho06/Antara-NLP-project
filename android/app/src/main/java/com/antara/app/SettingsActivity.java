@@ -19,6 +19,7 @@ import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.data.CloudConfig;
 import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.SessionManager;
+import com.antara.app.utils.EmergencyContactHelper;
 import com.antara.app.utils.EvaluatorDashboardHelper;
 import com.antara.app.utils.ThemeHelper;
 
@@ -270,36 +271,12 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void promptEmailVerificationForAction(final String actionTarget, final Runnable onVerifiedSuccess) {
-        final String userEmail = sessionManager.getUserEmail();
-        final String generatedOtp = String.valueOf(100000 + new Random().nextInt(900000));
-
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = dpToPx(20);
-        container.setPadding(pad, dpToPx(8), pad, 0);
-
-        final EditText input = new EditText(this);
-        input.setHint("Enter 6-digit code");
-        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        input.setSingleLine(true);
-        container.addView(input);
-
-        new AlertDialog.Builder(this)
-                .setTitle("Confirm before editing")
-                .setMessage("Enter the local confirmation code below to update your " + actionTarget
-                        + ". This is an offline demo check (no email is sent to " + userEmail + ").\n\nCode: " + generatedOtp)
-                .setView(container)
-                .setPositiveButton("Continue", (dialog, which) -> {
-                    String entered = input.getText().toString().trim();
-                    if (entered.equals(generatedOtp)) {
-                        Toast.makeText(SettingsActivity.this, "Code confirmed.", Toast.LENGTH_SHORT).show();
-                        onVerifiedSuccess.run();
-                    } else {
-                        Toast.makeText(SettingsActivity.this, "That code didn't match. Please try again.", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        EmergencyContactHelper.verifyUserEmailBeforeAction(
+                this,
+                sessionManager.getUserEmail(),
+                actionTarget,
+                onVerifiedSuccess
+        );
     }
 
     private void showEditProfileDialog() {
@@ -395,9 +372,17 @@ public class SettingsActivity extends AppCompatActivity {
             if (newName.isEmpty()) newName = "Trusted contact";
 
             dbHelper.updateEmergencyContact(userId, newName, newPhone, newEmail);
+            dbHelper.setVerification(userId, AntaraDatabaseHelper.COL_USER_CONTACT_VERIFIED, true);
             CloudSyncManager.syncUserNowAsync(SettingsActivity.this, userId, null);
             loadProfileData();
             Toast.makeText(SettingsActivity.this, "Support contact updated.", Toast.LENGTH_SHORT).show();
+            EmergencyContactHelper.notifyEmergencyContact(
+                    SettingsActivity.this,
+                    sessionManager.getUserName(),
+                    newName,
+                    newPhone,
+                    newEmail
+            );
         });
         builder.setNegativeButton("Cancel", null);
         builder.show();

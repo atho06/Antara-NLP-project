@@ -15,8 +15,10 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.antara.app.data.AntaraDatabaseHelper;
+import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.SessionManager;
 import com.antara.app.models.UserProfile;
+import com.antara.app.utils.EmergencyContactHelper;
 import com.antara.app.utils.ThemeHelper;
 
 public class HumanSupportActivity extends AppCompatActivity {
@@ -119,7 +121,17 @@ public class HumanSupportActivity extends AppCompatActivity {
             btnTrustedContact.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    showAddContactDialog();
+                    EmergencyContactHelper.verifyUserEmailBeforeAction(
+                            HumanSupportActivity.this,
+                            sessionManager.getUserEmail(),
+                            "emergency contact",
+                            new Runnable() {
+                                @Override
+                                public void run() {
+                                    showAddContactDialog();
+                                }
+                            }
+                    );
                 }
             });
         }
@@ -157,8 +169,17 @@ public class HumanSupportActivity extends AppCompatActivity {
                 }
 
                 dbHelper.updateEmergencyContact(userId, name, phone, email);
+                dbHelper.setVerification(userId, AntaraDatabaseHelper.COL_USER_CONTACT_VERIFIED, true);
+                CloudSyncManager.syncUserNowAsync(HumanSupportActivity.this, userId, null);
                 Toast.makeText(HumanSupportActivity.this, "Trusted contact saved locally.", Toast.LENGTH_SHORT).show();
                 loadTrustedContact();
+                EmergencyContactHelper.notifyEmergencyContact(
+                        HumanSupportActivity.this,
+                        sessionManager.getUserName(),
+                        name,
+                        phone,
+                        email
+                );
             }
         });
         builder.setNegativeButton("Cancel", null);
