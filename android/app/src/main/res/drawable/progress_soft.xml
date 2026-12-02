@@ -3,14 +3,14 @@
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
             <corners android:radius="2dp" />
-            <solid android:color="@color/panel_sage" />
+            <solid android:color="?attr/antaraPanelSage" />
         </shape>
     </item>
     <item android:id="@android:id/progress">
         <clip>
             <shape android:shape="rectangle">
                 <corners android:radius="2dp" />
-                <solid android:color="@color/primary_light" />
+                <solid android:color="?attr/antaraPrimary" />
             </shape>
         </clip>
     </item>

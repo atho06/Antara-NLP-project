@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background">
+    android:background="?attr/antaraBackground">
 
     <!-- Bottom navigation bar: Home, Insights (Active), Journal, Settings -->
     <LinearLayout
@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:layout_alignParentBottom="true"
-        android:background="@color/surface"
+        android:background="?attr/antaraSurface"
         android:elevation="4dp"
         android:orientation="vertical">
 

@@ -8,7 +8,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background">
+    android:background="?attr/antaraBackground">
 
     <!-- Bottom navigation bar: Home, Insights, Journal, Settings -->
     <LinearLayout
@@ -16,7 +16,7 @@
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:layout_alignParentBottom="true"
-        android:background="@color/surface"
+        android:background="?attr/antaraSurface"
         android:elevation="4dp"
         android:orientation="vertical">
 
@@ -163,8 +163,8 @@
                 <Button
                     android:id="@+id/btn_sos_header"
                     style="@style/Antara.Button.Pill.Soft"
-                    android:layout_height="38dp"
-                    android:minHeight="38dp"
+                    android:layout_height="48dp"
+                    android:minHeight="48dp"
                     android:contentDescription="Get human support"
                     android:text="Get support" />
             </LinearLayout>

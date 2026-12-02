@@ -2,16 +2,16 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/surface" />
+            <solid android:color="?attr/antaraSurface" />
             <corners android:radius="@dimen/radius_input" />
-            <stroke android:width="1dp" android:color="@color/primary_light" />
+            <stroke android:width="1.5dp" android:color="?attr/antaraPrimary" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/input_bg" />
+            <solid android:color="?attr/antaraInputBg" />
             <corners android:radius="@dimen/radius_input" />
-            <stroke android:width="1dp" android:color="@color/border" />
+            <stroke android:width="1dp" android:color="?attr/antaraBorder" />
         </shape>
     </item>
 </selector>

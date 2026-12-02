@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.os.Build;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.Window;
 
@@ -22,25 +23,27 @@ public class ThemeHelper {
     public static final int THEME_SOFT_PASTEL = 2;
     public static final int THEME_SYSTEM = 3;
 
-    public static void applyTheme(Context context) {
+    public static void applyNightModeSetting(Context context) {
         if (context == null) return;
         int mode = getSavedTheme(context);
-        int resolvedMode = mode;
-        if (mode == THEME_SYSTEM) {
-            int nightModeFlags = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-            if (nightModeFlags == Configuration.UI_MODE_NIGHT_YES) {
-                resolvedMode = THEME_DARK;
-            } else {
-                resolvedMode = THEME_LIGHT;
-            }
+        switch (mode) {
+            case THEME_DARK:
+                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+                break;
+            case THEME_LIGHT:
+            case THEME_SOFT_PASTEL:
+                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+                break;
+            case THEME_SYSTEM:
+            default:
+                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+                break;
         }
+    }
 
-        if (resolvedMode == THEME_DARK) {
-            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
-        } else {
-            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-        }
-
+    public static void applyTheme(Context context) {
+        if (context == null) return;
+        applyNightModeSetting(context);
         if (context instanceof Activity) {
             applyTheme((Activity) context);
         }
@@ -52,11 +55,7 @@ public class ThemeHelper {
         int resolvedMode = mode;
         if (mode == THEME_SYSTEM) {
             int nightModeFlags = activity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-            if (nightModeFlags == Configuration.UI_MODE_NIGHT_YES) {
-                resolvedMode = THEME_DARK;
-            } else {
-                resolvedMode = THEME_LIGHT;
-            }
+            resolvedMode = (nightModeFlags == Configuration.UI_MODE_NIGHT_YES) ? THEME_DARK : THEME_LIGHT;
         }
 
         switch (resolvedMode) {
@@ -72,9 +71,14 @@ public class ThemeHelper {
                 break;
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            Window window = activity.getWindow();
-            if (window != null) {
+        Window window = activity.getWindow();
+        if (window != null) {
+            TypedValue tv = new TypedValue();
+            if (activity.getTheme().resolveAttribute(R.attr.antaraBackground, tv, true)) {
+                window.setStatusBarColor(tv.data);
+                window.setNavigationBarColor(tv.data);
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 View decor = window.getDecorView();
                 int flags = decor.getSystemUiVisibility();
                 if (resolvedMode == THEME_DARK) {
@@ -96,7 +100,8 @@ public class ThemeHelper {
 
     public static void setTheme(Context context, int mode) {
         SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        prefs.edit().putInt(KEY_THEME_MODE, mode).apply();
+        prefs.edit().putInt(KEY_THEME_MODE, mode).commit();
+        applyNightModeSetting(context);
     }
 
     public static int getSavedTheme(Context context) {
@@ -114,7 +119,7 @@ public class ThemeHelper {
                 return "Soft pastel";
             case THEME_SYSTEM:
             default:
-                return "Follow system";
+                return "Follow device";
         }
     }
 }

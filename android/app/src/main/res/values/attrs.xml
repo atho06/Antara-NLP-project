@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Custom theme attributes for Antara botanical design system -->
+    <!-- Custom theme attributes for Antara Lavender/Plum design system -->
     <attr name="antaraBackground" format="color" />
     <attr name="antaraSurface" format="color" />
     <attr name="antaraPanelSage" format="color" />
@@ -15,4 +15,5 @@
     <attr name="antaraActiveNav" format="color" />
     <attr name="antaraInactiveNav" format="color" />
     <attr name="antaraInputBg" format="color" />
+    <attr name="antaraRipple" format="color" />
 </resources>

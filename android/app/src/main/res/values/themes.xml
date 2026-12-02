@@ -8,10 +8,10 @@
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.Antara.MaterialDialog</item>
     </style>
 
-    <!-- Theme.Antara.Light (Approved Botanical Light) -->
+    <!-- Theme.Antara.Light (Approved Lavender & Plum Light) -->
     <style name="Theme.Antara.Light" parent="Theme.Antara.Base">
         <item name="colorPrimary">@color/theme_light_primary</item>
-        <item name="colorPrimaryDark">#1F4030</item>
+        <item name="colorPrimaryDark">#5A3D82</item>
         <item name="colorOnPrimary">@color/theme_light_on_primary</item>
         <item name="colorSurface">@color/theme_light_surface</item>
         <item name="colorOnSurface">@color/theme_light_text_primary</item>
@@ -38,12 +38,13 @@
         <item name="antaraActiveNav">@color/theme_light_primary</item>
         <item name="antaraInactiveNav">@color/theme_light_text_muted</item>
         <item name="antaraInputBg">@color/theme_light_input_bg</item>
+        <item name="antaraRipple">@color/theme_light_ripple</item>
     </style>
 
-    <!-- Theme.Antara.Dark (Approved Botanical Dark) -->
+    <!-- Theme.Antara.Dark (Approved Lavender & Plum Dark) -->
     <style name="Theme.Antara.Dark" parent="Theme.Antara.Base">
         <item name="colorPrimary">@color/theme_dark_primary</item>
-        <item name="colorPrimaryDark">#121815</item>
+        <item name="colorPrimaryDark">#0D0B10</item>
         <item name="colorOnPrimary">@color/theme_dark_on_primary</item>
         <item name="colorSurface">@color/theme_dark_surface</item>
         <item name="colorOnSurface">@color/theme_dark_text_primary</item>
@@ -70,12 +71,13 @@
         <item name="antaraActiveNav">@color/theme_dark_primary</item>
         <item name="antaraInactiveNav">@color/theme_dark_text_muted</item>
         <item name="antaraInputBg">@color/theme_dark_input_bg</item>
+        <item name="antaraRipple">@color/theme_dark_ripple</item>
     </style>
 
-    <!-- Theme.Antara.SoftPastel (Approved Soft Pastel) -->
+    <!-- Theme.Antara.SoftPastel (Approved Soft Pastel Lavender/Ivory/Plum) -->
     <style name="Theme.Antara.SoftPastel" parent="Theme.Antara.Base">
         <item name="colorPrimary">@color/theme_pastel_primary</item>
-        <item name="colorPrimaryDark">#244532</item>
+        <item name="colorPrimaryDark">#5E4484</item>
         <item name="colorOnPrimary">@color/theme_pastel_on_primary</item>
         <item name="colorSurface">@color/theme_pastel_surface</item>
         <item name="colorOnSurface">@color/theme_pastel_text_primary</item>
@@ -102,6 +104,7 @@
         <item name="antaraActiveNav">@color/theme_pastel_primary</item>
         <item name="antaraInactiveNav">@color/theme_pastel_text_muted</item>
         <item name="antaraInputBg">@color/theme_pastel_input_bg</item>
+        <item name="antaraRipple">@color/theme_pastel_ripple</item>
     </style>
 
     <!-- Default Theme is Light -->

@@ -3,7 +3,7 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background">
+    android:background="?attr/antaraBackground">
 
     <!-- Bottom navigation bar: Home, Insights, Journal, Settings (Active) -->
     <LinearLayout
@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:layout_alignParentBottom="true"
-        android:background="@color/surface"
+        android:background="?attr/antaraSurface"
         android:elevation="4dp"
         android:orientation="vertical">
 
@@ -330,7 +330,8 @@
                 <LinearLayout
                     android:id="@+id/row_theme_system"
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
+                    android:layout_height="48dp"
+                    android:minHeight="48dp"
                     android:background="@drawable/bg_list_row"
                     android:clickable="true"
                     android:focusable="true"
@@ -502,12 +503,14 @@
                         style="@style/Antara.Text.BodyStrong"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:gravity="center_vertical"
                         android:clickable="true"
                         android:focusable="true"
                         android:paddingTop="6dp"
                         android:paddingBottom="6dp"
                         android:text="Share feedback"
-                        android:textColor="@color/primary" />
+                        android:textColor="?attr/antaraPrimary" />
 
                     <TextView
                         style="@style/Antara.Text.Body"
@@ -520,12 +523,14 @@
                         style="@style/Antara.Text.BodyStrong"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:gravity="center_vertical"
                         android:clickable="true"
                         android:focusable="true"
                         android:paddingTop="6dp"
                         android:paddingBottom="6dp"
                         android:text="About Antara"
-                        android:textColor="@color/primary" />
+                        android:textColor="?attr/antaraPrimary" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -540,6 +545,8 @@
                         style="@style/Antara.Text.Caption"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:gravity="center_vertical"
                         android:clickable="true"
                         android:focusable="true"
                         android:paddingTop="6dp"
@@ -557,13 +564,15 @@
                         style="@style/Antara.Text.Caption"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:gravity="center_vertical"
                         android:clickable="true"
                         android:focusable="true"
                         android:fontFamily="@font/nunito_bold"
                         android:paddingTop="6dp"
                         android:paddingBottom="6dp"
                         android:text="Sign out"
-                        android:textColor="@color/primary" />
+                        android:textColor="?attr/antaraPrimary" />
                 </LinearLayout>
             </LinearLayout>
 

@@ -1,86 +1,89 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Default / Light palette (Botanical Sage & Forest) -->
-    <color name="primary">#2D5A43</color>
-    <color name="primary_dark">#1F4030</color>
-    <color name="primary_light">#A3C9A8</color>
-    <color name="primary_soft">#EAEFE8</color>
+    <!-- Default / Light palette (Lavender & Plum) -->
+    <color name="primary">#7250A2</color>
+    <color name="primary_dark">#5A3D82</color>
+    <color name="primary_light">#B795E0</color>
+    <color name="primary_soft">#EEE8F7</color>
     <color name="on_primary">#FFFFFF</color>
 
-    <color name="background">#F8F9F5</color>
+    <color name="background">#F8F6FC</color>
     <color name="surface">#FFFFFF</color>
-    <color name="panel_sage">#EAEFE8</color>
-    <color name="panel_reminder">#E3EDE4</color>
-    <color name="input_bg">#F0F4EF</color>
-    <color name="border">#E0E9E2</color>
-    <color name="border_strong">#CAD8CE</color>
-    <color name="ring_color">#A3C9A8</color>
-    <color name="ripple">#1F2D5A43</color>
+    <color name="panel_sage">#EEE8F7</color>
+    <color name="panel_reminder">#EEE8F7</color>
+    <color name="input_bg">#F3EFFA</color>
+    <color name="border">#E3DCEA</color>
+    <color name="border_strong">#CFC3DC</color>
+    <color name="ring_color">#B795E0</color>
+    <color name="ripple">#1F7250A2</color>
 
-    <color name="text_primary">#1E2B22</color>
-    <color name="text_secondary">#5F7065</color>
-    <color name="text_muted">#8E9E94</color>
-    <color name="label">#5F7065</color>
+    <color name="text_primary">#292332</color>
+    <color name="text_secondary">#71697D</color>
+    <color name="text_muted">#8E859B</color>
+    <color name="label">#71697D</color>
 
-    <!-- Status & Helplines -->
-    <color name="success">#2D5A43</color>
-    <color name="warning">#B8925A</color>
-    <color name="error">#C0392B</color>
-    <color name="sos_red">#C0392B</color>
-    <color name="sos_soft">#FCECEB</color>
-    <color name="sos_text">#8A241A</color>
-    <color name="crisis_bg">#FDF3F2</color>
-    <color name="crisis_stroke">#E8B4AF</color>
-    <color name="crisis_text">#8A241A</color>
-    <color name="switch_thumb">#2D5A43</color>
-    <color name="switch_track">#CAD8CE</color>
+    <!-- Status & Helplines (Distinguishable Semantic Colors) -->
+    <color name="success">#2E7D5B</color>
+    <color name="warning">#B7791F</color>
+    <color name="error">#C53030</color>
+    <color name="sos_red">#C53030</color>
+    <color name="sos_soft">#FDF2F2</color>
+    <color name="sos_text">#8E1F1F</color>
+    <color name="crisis_bg">#FDF2F2</color>
+    <color name="crisis_stroke">#F2C6C6</color>
+    <color name="crisis_text">#8E1F1F</color>
+    <color name="switch_thumb">#7250A2</color>
+    <color name="switch_track">#CFC3DC</color>
 
     <!-- Specific Theme Tokens for Explicit Theme Overlays -->
     <!-- Light Theme -->
-    <color name="theme_light_bg">#F8F9F5</color>
+    <color name="theme_light_bg">#F8F6FC</color>
     <color name="theme_light_surface">#FFFFFF</color>
-    <color name="theme_light_panel_sage">#EAEFE8</color>
-    <color name="theme_light_panel_reminder">#E3EDE4</color>
-    <color name="theme_light_primary">#2D5A43</color>
+    <color name="theme_light_panel_sage">#EEE8F7</color>
+    <color name="theme_light_panel_reminder">#EEE8F7</color>
+    <color name="theme_light_primary">#7250A2</color>
     <color name="theme_light_on_primary">#FFFFFF</color>
-    <color name="theme_light_text_primary">#1E2B22</color>
-    <color name="theme_light_text_secondary">#5F7065</color>
-    <color name="theme_light_text_muted">#8E9E94</color>
-    <color name="theme_light_border">#E0E9E2</color>
-    <color name="theme_light_ring">#A3C9A8</color>
-    <color name="theme_light_input_bg">#F0F4EF</color>
+    <color name="theme_light_text_primary">#292332</color>
+    <color name="theme_light_text_secondary">#71697D</color>
+    <color name="theme_light_text_muted">#8E859B</color>
+    <color name="theme_light_border">#E3DCEA</color>
+    <color name="theme_light_ring">#B795E0</color>
+    <color name="theme_light_input_bg">#F3EFFA</color>
+    <color name="theme_light_ripple">#1F7250A2</color>
 
     <!-- Dark Theme -->
-    <color name="theme_dark_bg">#121815</color>
-    <color name="theme_dark_surface">#1B241F</color>
-    <color name="theme_dark_panel_sage">#232F28</color>
-    <color name="theme_dark_panel_reminder">#223127</color>
-    <color name="theme_dark_primary">#A3C9A8</color>
-    <color name="theme_dark_on_primary">#14221A</color>
-    <color name="theme_dark_text_primary">#EDF3EE</color>
-    <color name="theme_dark_text_secondary">#9CB0A3</color>
-    <color name="theme_dark_text_muted">#697A70</color>
-    <color name="theme_dark_border">#29382F</color>
-    <color name="theme_dark_ring">#3D5A47</color>
-    <color name="theme_dark_input_bg">#18211B</color>
+    <color name="theme_dark_bg">#0D0B10</color>
+    <color name="theme_dark_surface">#19151F</color>
+    <color name="theme_dark_panel_sage">#261E32</color>
+    <color name="theme_dark_panel_reminder">#261E32</color>
+    <color name="theme_dark_primary">#B795E0</color>
+    <color name="theme_dark_on_primary">#17101F</color>
+    <color name="theme_dark_text_primary">#F4EFFA</color>
+    <color name="theme_dark_text_secondary">#B5AABE</color>
+    <color name="theme_dark_text_muted">#8A7E94</color>
+    <color name="theme_dark_border">#3A3045</color>
+    <color name="theme_dark_ring">#7250A2</color>
+    <color name="theme_dark_input_bg">#14101A</color>
+    <color name="theme_dark_ripple">#33B795E0</color>
 
     <!-- Soft Pastel Theme -->
-    <color name="theme_pastel_bg">#EFF5EE</color>
-    <color name="theme_pastel_surface">#FFFFFF</color>
-    <color name="theme_pastel_panel_sage">#E0EBE2</color>
-    <color name="theme_pastel_panel_reminder">#DFEAE1</color>
-    <color name="theme_pastel_primary">#325D45</color>
+    <color name="theme_pastel_bg">#F3EFFA</color>
+    <color name="theme_pastel_surface">#FDFBF7</color>
+    <color name="theme_pastel_panel_sage">#E9E2F5</color>
+    <color name="theme_pastel_panel_reminder">#E9E2F5</color>
+    <color name="theme_pastel_primary">#7E60A8</color>
     <color name="theme_pastel_on_primary">#FFFFFF</color>
-    <color name="theme_pastel_text_primary">#1C2B22</color>
-    <color name="theme_pastel_text_secondary">#546659</color>
-    <color name="theme_pastel_text_muted">#8A9E90</color>
-    <color name="theme_pastel_border">#D7E4DA</color>
-    <color name="theme_pastel_ring">#A5C8AF</color>
-    <color name="theme_pastel_input_bg">#E6EFE8</color>
+    <color name="theme_pastel_text_primary">#2B2038</color>
+    <color name="theme_pastel_text_secondary">#6C5F7D</color>
+    <color name="theme_pastel_text_muted">#8B7E9B</color>
+    <color name="theme_pastel_border">#DFD6EC</color>
+    <color name="theme_pastel_ring">#C5B0E3</color>
+    <color name="theme_pastel_input_bg">#EFEAF8</color>
+    <color name="theme_pastel_ripple">#1F7E60A8</color>
 
     <!-- Reflection bubble aliases -->
-    <color name="bot_bubble">#EAEFE8</color>
-    <color name="bot_bubble_text">#1E2B22</color>
-    <color name="user_bubble">#2D5A43</color>
+    <color name="bot_bubble">#EEE8F7</color>
+    <color name="bot_bubble_text">#292332</color>
+    <color name="user_bubble">#7250A2</color>
     <color name="user_bubble_text">#FFFFFF</color>
 </resources>

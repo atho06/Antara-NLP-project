@@ -1,43 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Default Dark Theme Tokens (Deep Forest Night) -->
-    <color name="primary">#A3C9A8</color>
-    <color name="primary_dark">#86B38D</color>
-    <color name="primary_light">#C5DEC9</color>
-    <color name="primary_soft">#232F28</color>
-    <color name="on_primary">#14221A</color>
+    <!-- Default Dark Theme Tokens (Deep Plum Night) -->
+    <color name="primary">#B795E0</color>
+    <color name="primary_dark">#9D78CC</color>
+    <color name="primary_light">#D1B8F0</color>
+    <color name="primary_soft">#261E32</color>
+    <color name="on_primary">#17101F</color>
 
-    <color name="background">#121815</color>
-    <color name="surface">#1B241F</color>
-    <color name="panel_sage">#232F28</color>
-    <color name="panel_reminder">#223127</color>
-    <color name="input_bg">#18211B</color>
-    <color name="border">#29382F</color>
-    <color name="border_strong">#3A4D40</color>
-    <color name="ring_color">#3D5A47</color>
-    <color name="ripple">#33A3C9A8</color>
+    <color name="background">#0D0B10</color>
+    <color name="surface">#19151F</color>
+    <color name="panel_sage">#261E32</color>
+    <color name="panel_reminder">#261E32</color>
+    <color name="input_bg">#14101A</color>
+    <color name="border">#3A3045</color>
+    <color name="border_strong">#4D405C</color>
+    <color name="ring_color">#7250A2</color>
+    <color name="ripple">#33B795E0</color>
 
-    <color name="text_primary">#EDF3EE</color>
-    <color name="text_secondary">#9CB0A3</color>
-    <color name="text_muted">#697A70</color>
-    <color name="label">#9CB0A3</color>
+    <color name="text_primary">#F4EFFA</color>
+    <color name="text_secondary">#B5AABE</color>
+    <color name="text_muted">#8A7E94</color>
+    <color name="label">#B5AABE</color>
 
     <!-- Status & Helplines -->
-    <color name="success">#A3C9A8</color>
-    <color name="warning">#E0BA84</color>
-    <color name="error">#E57373</color>
-    <color name="sos_red">#E57373</color>
-    <color name="sos_soft">#351F1F</color>
-    <color name="sos_text">#F8C8C4</color>
-    <color name="crisis_bg">#2A1D1C</color>
-    <color name="crisis_stroke">#5E3532</color>
-    <color name="crisis_text">#F8C8C4</color>
-    <color name="switch_thumb">#A3C9A8</color>
-    <color name="switch_track">#3A4D40</color>
+    <color name="success">#68D391</color>
+    <color name="warning">#F6AD55</color>
+    <color name="error">#FC8181</color>
+    <color name="sos_red">#FC8181</color>
+    <color name="sos_soft">#2A181B</color>
+    <color name="sos_text">#FEB2B2</color>
+    <color name="crisis_bg">#2A181B</color>
+    <color name="crisis_stroke">#5C2E33</color>
+    <color name="crisis_text">#FEB2B2</color>
+    <color name="switch_thumb">#B795E0</color>
+    <color name="switch_track">#4D405C</color>
 
     <!-- Reflection bubble aliases -->
-    <color name="bot_bubble">#232F28</color>
-    <color name="bot_bubble_text">#EDF3EE</color>
-    <color name="user_bubble">#A3C9A8</color>
-    <color name="user_bubble_text">#14221A</color>
+    <color name="bot_bubble">#261E32</color>
+    <color name="bot_bubble_text">#F4EFFA</color>
+    <color name="user_bubble">#B795E0</color>
+    <color name="user_bubble_text">#17101F</color>
 </resources>

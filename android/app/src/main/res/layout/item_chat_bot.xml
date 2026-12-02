@@ -19,7 +19,7 @@
         android:paddingTop="16dp"
         android:paddingEnd="18dp"
         android:paddingBottom="16dp"
-        android:textColor="@color/bot_bubble_text"
+        android:textColor="?attr/antaraTextPrimary"
         android:textSize="15sp" />
 
 </LinearLayout>

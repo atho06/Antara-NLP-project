@@ -12,7 +12,7 @@
     <style name="Antara.Text.Display" parent="">
         <item name="android:fontFamily">@font/nunito_extrabold</item>
         <item name="android:textSize">26sp</item>
-        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColor">?attr/antaraTextPrimary</item>
         <item name="android:letterSpacing">-0.01</item>
     </style>
 
@@ -20,7 +20,7 @@
     <style name="Antara.Text.Title" parent="">
         <item name="android:fontFamily">@font/nunito_bold</item>
         <item name="android:textSize">20sp</item>
-        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColor">?attr/antaraTextPrimary</item>
         <item name="android:lineSpacingExtra">2dp</item>
     </style>
 
@@ -28,33 +28,33 @@
     <style name="Antara.Text.Subtitle" parent="">
         <item name="android:fontFamily">@font/nunito_bold</item>
         <item name="android:textSize">16sp</item>
-        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColor">?attr/antaraTextPrimary</item>
     </style>
 
     <!-- Comfortable supporting text -->
     <style name="Antara.Text.Body" parent="">
         <item name="android:fontFamily">@font/nunito_regular</item>
         <item name="android:textSize">15sp</item>
-        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textColor">?attr/antaraTextSecondary</item>
         <item name="android:lineSpacingExtra">4dp</item>
     </style>
 
     <!-- Body text in the primary ink -->
     <style name="Antara.Text.BodyStrong" parent="Antara.Text.Body">
-        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColor">?attr/antaraTextPrimary</item>
     </style>
 
     <style name="Antara.Text.Small" parent="">
         <item name="android:fontFamily">@font/nunito_regular</item>
         <item name="android:textSize">13sp</item>
-        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textColor">?attr/antaraTextSecondary</item>
         <item name="android:lineSpacingExtra">3dp</item>
     </style>
 
     <style name="Antara.Text.Caption" parent="">
         <item name="android:fontFamily">@font/nunito_regular</item>
         <item name="android:textSize">12sp</item>
-        <item name="android:textColor">@color/text_muted</item>
+        <item name="android:textColor">?attr/antaraTextMuted</item>
         <item name="android:lineSpacingExtra">2dp</item>
     </style>
 
@@ -62,7 +62,7 @@
     <style name="Antara.Text.Label" parent="">
         <item name="android:fontFamily">@font/nunito_extrabold</item>
         <item name="android:textSize">12sp</item>
-        <item name="android:textColor">@color/label</item>
+        <item name="android:textColor">?attr/antaraTextSecondary</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:letterSpacing">0.1</item>
     </style>
@@ -71,14 +71,14 @@
     <style name="Antara.Text.FieldLabel" parent="">
         <item name="android:fontFamily">@font/nunito_semibold</item>
         <item name="android:textSize">14sp</item>
-        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColor">?attr/antaraTextPrimary</item>
     </style>
 
     <!-- Quiet inline action, e.g. "Sprout level" -->
     <style name="Antara.Text.Accent" parent="">
         <item name="android:fontFamily">@font/nunito_bold</item>
         <item name="android:textSize">13sp</item>
-        <item name="android:textColor">@color/primary</item>
+        <item name="android:textColor">?attr/antaraPrimary</item>
     </style>
 
     <!-- ===================== Surfaces ===================== -->
@@ -119,12 +119,12 @@
     <style name="Antara.Divider" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">1dp</item>
-        <item name="android:background">@color/border</item>
+        <item name="android:background">?attr/antaraBorder</item>
     </style>
 
     <!-- ===================== Controls ===================== -->
 
-    <!-- Primary action: muted green, smaller corners -->
+    <!-- Primary action: muted accent, smaller corners -->
     <style name="Antara.Button.Primary" parent="Widget.MaterialComponents.Button.UnelevatedButton">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">@dimen/control_height</item>
@@ -135,9 +135,9 @@
         <item name="android:textSize">15sp</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:letterSpacing">0</item>
-        <item name="android:textColor">@color/on_primary</item>
-        <item name="backgroundTint">@color/primary</item>
-        <item name="rippleColor">@color/ripple</item>
+        <item name="android:textColor">?attr/antaraOnPrimary</item>
+        <item name="backgroundTint">?attr/antaraPrimary</item>
+        <item name="rippleColor">?attr/antaraRipple</item>
         <item name="cornerRadius">@dimen/radius_input</item>
         <item name="elevation">0dp</item>
     </style>
@@ -145,9 +145,9 @@
     <!-- Secondary action: pill, outlined -->
     <style name="Antara.Button.Pill" parent="Widget.MaterialComponents.Button.OutlinedButton">
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">@dimen/pill_height</item>
-        <item name="android:minHeight">@dimen/pill_height</item>
-        <item name="android:minWidth">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:paddingStart">16dp</item>
@@ -156,19 +156,19 @@
         <item name="android:textSize">13sp</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:letterSpacing">0</item>
-        <item name="android:textColor">@color/text_primary</item>
-        <item name="backgroundTint">@color/surface</item>
-        <item name="strokeColor">@color/border</item>
+        <item name="android:textColor">?attr/antaraTextPrimary</item>
+        <item name="backgroundTint">?attr/antaraSurface</item>
+        <item name="strokeColor">?attr/antaraBorder</item>
         <item name="strokeWidth">1dp</item>
-        <item name="rippleColor">@color/ripple</item>
+        <item name="rippleColor">?attr/antaraRipple</item>
         <item name="cornerRadius">@dimen/radius_pill</item>
     </style>
 
-    <!-- Soft sage pill for a gentle secondary action -->
+    <!-- Soft highlight pill for a gentle secondary action -->
     <style name="Antara.Button.Pill.Soft">
-        <item name="backgroundTint">@color/primary_soft</item>
-        <item name="strokeColor">@color/primary_soft</item>
-        <item name="android:textColor">@color/primary_dark</item>
+        <item name="backgroundTint">?attr/antaraPanelSage</item>
+        <item name="strokeColor">?attr/antaraPanelSage</item>
+        <item name="android:textColor">?attr/antaraPrimary</item>
     </style>
 
     <!-- Support / SOS pill: restrained warm tone, never alarming -->
@@ -194,35 +194,37 @@
         <item name="android:textSize">14sp</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:letterSpacing">0</item>
-        <item name="android:textColor">@color/primary</item>
-        <item name="rippleColor">@color/ripple</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textColor">?attr/antaraPrimary</item>
+        <item name="rippleColor">?attr/antaraRipple</item>
     </style>
 
     <!-- Day-of-week circle on Home -->
     <style name="Antara.DayCircle" parent="">
-        <item name="android:layout_width">38dp</item>
-        <item name="android:layout_height">38dp</item>
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
         <item name="android:background">@drawable/bg_day_circle</item>
         <item name="android:gravity">center</item>
         <item name="android:fontFamily">@font/nunito_bold</item>
         <item name="android:textSize">12sp</item>
-        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textColor">?attr/antaraTextSecondary</item>
     </style>
 
     <!-- Selectable option chip (quick replies, filters) -->
     <style name="Antara.Chip" parent="">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:minHeight">@dimen/pill_height</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
         <item name="android:background">@drawable/bg_option_button</item>
         <item name="android:gravity">center</item>
         <item name="android:fontFamily">@font/nunito_semibold</item>
         <item name="android:textSize">13sp</item>
-        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColor">?attr/antaraTextPrimary</item>
         <item name="android:paddingStart">16dp</item>
         <item name="android:paddingEnd">16dp</item>
-        <item name="android:paddingTop">10dp</item>
-        <item name="android:paddingBottom">10dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
     </style>
 
     <!-- Text input -->
@@ -237,8 +239,8 @@
         <item name="android:paddingBottom">12dp</item>
         <item name="android:fontFamily">@font/nunito_regular</item>
         <item name="android:textSize">15sp</item>
-        <item name="android:textColor">@color/text_primary</item>
-        <item name="android:textColorHint">@color/text_muted</item>
+        <item name="android:textColor">?attr/antaraTextPrimary</item>
+        <item name="android:textColorHint">?attr/antaraTextMuted</item>
     </style>
 
     <!-- Dropdown -->
@@ -278,22 +280,22 @@
     <!-- ===================== Dialogs ===================== -->
 
     <style name="ThemeOverlay.Antara.Dialog" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorAccent">@color/primary</item>
+        <item name="colorPrimary">?attr/antaraPrimary</item>
+        <item name="colorAccent">?attr/antaraPrimary</item>
         <item name="android:windowBackground">@drawable/bg_dialog</item>
         <item name="android:fontFamily">@font/nunito</item>
         <item name="fontFamily">@font/nunito</item>
-        <item name="android:textColorPrimary">@color/text_primary</item>
-        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:textColorPrimary">?attr/antaraTextPrimary</item>
+        <item name="android:textColorSecondary">?attr/antaraTextSecondary</item>
         <item name="buttonBarPositiveButtonStyle">@style/Antara.Button.Text</item>
         <item name="buttonBarNegativeButtonStyle">@style/Antara.Button.Text.Muted</item>
         <item name="buttonBarNeutralButtonStyle">@style/Antara.Button.Text.Muted</item>
     </style>
 
     <style name="ThemeOverlay.Antara.MaterialDialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorSurface">@color/surface</item>
-        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorPrimary">?attr/antaraPrimary</item>
+        <item name="colorSurface">?attr/antaraSurface</item>
+        <item name="colorOnSurface">?attr/antaraTextPrimary</item>
         <item name="android:fontFamily">@font/nunito</item>
         <item name="fontFamily">@font/nunito</item>
         <item name="shapeAppearanceOverlay">@style/Antara.Shape.Dialog</item>
@@ -303,7 +305,7 @@
     </style>
 
     <style name="Antara.Button.Text.Muted">
-        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textColor">?attr/antaraTextSecondary</item>
     </style>
 
     <style name="Antara.Shape.Dialog" parent="">

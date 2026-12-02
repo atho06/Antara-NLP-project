@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background">
+    android:background="?attr/antaraBackground">
 
     <!-- Scrollable content -->
     <ScrollView
@@ -123,7 +123,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Government of India • Mental health support" />
+                    android:text="Government of India • 24/7 Free Mental Health Support" />
 
                 <Button
                     android:id="@+id/btn_call_tele_manas"
@@ -157,7 +157,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Mental health support" />
+                    android:text="India • 24/7 Mental Health Helpline" />
 
                 <Button
                     android:id="@+id/btn_call_vandrevala"
@@ -175,7 +175,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:lineSpacingExtra="3dp"
-                android:text="Calls require phone service. Helpline details should be verified before release. Antara is not a substitute for professional care." />
+                android:text="Calls require mobile carrier service. Numbers verified for India (112, Tele-MANAS 14416 / 1800-891-4416, Vandrevala +91 9999 666 555). Antara is not a substitute for professional care." />
 
             <!-- Return button -->
             <Button
