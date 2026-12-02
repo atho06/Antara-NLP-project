@@ -13,7 +13,7 @@ public class LlmConfig {
     public static final String PROVIDER_OLLAMA = "ollama";
 
     // Optional build-time defaults (if you want an APK pre-configured for testers)
-    public static final String DEFAULT_PROVIDER = PROVIDER_GROQ;
+    public static final String DEFAULT_PROVIDER = PROVIDER_GEMINI;
     public static final String DEFAULT_API_KEY = "";
     public static final String DEFAULT_ENDPOINT = "";
 
