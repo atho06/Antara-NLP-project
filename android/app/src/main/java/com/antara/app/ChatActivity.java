@@ -36,6 +36,7 @@ import com.antara.app.data.SessionManager;
 import com.antara.app.models.ChatMessage;
 import com.antara.app.nlp.ConversationalEngine;
 import com.antara.app.nlp.CrisisClassifier;
+import com.antara.app.nlp.LlmChatService;
 import com.antara.app.nlp.NLPEmotionAnalyzer;
 import com.antara.app.nlp.QuestionBank;
 import com.antara.app.utils.EmergencyContactHelper;
@@ -384,6 +385,11 @@ public class ChatActivity extends AppCompatActivity {
             return;
         }
 
+        if ("Retry".equalsIgnoreCase(userText.trim())) {
+            requestLlmReply();
+            return;
+        }
+
         // 1. Add User Message
         messageList.add(new ChatMessage(userText, true));
         chatAdapter.notifyLastMessageInserted();
@@ -423,23 +429,57 @@ public class ChatActivity extends AppCompatActivity {
         NLPEmotionAnalyzer.EmotionResult analysis = NLPEmotionAnalyzer.analyze(userText);
         emotionsLog.add(analysis.primaryEmotion);
 
-        // 6. Generate Connected, Contextual Dialogue using ConversationalEngine
+        // 6. Generate real, context-aware LLM response (PII-scrubbed, no random fallback)
         turnCount++;
-        ConversationalEngine.DialogueResponse dialogResponse =
-                ConversationalEngine.generateContextualResponse(userText, turnCount, category, askedQuestions, previousTopics);
+        requestLlmReply();
+    }
 
-        int addedCount = 0;
-        if (dialogResponse.acknowledgement != null && !dialogResponse.acknowledgement.isEmpty()) {
-            messageList.add(new ChatMessage(dialogResponse.acknowledgement, false));
-            addedCount++;
-        }
-        messageList.add(new ChatMessage(dialogResponse.followUpQuestion, false));
-        addedCount++;
+    private void requestLlmReply() {
+        long userId = sessionManager.getUserId();
+        AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
+        String cyclePhase = (profile != null) ? profile.menstrualPhase : "not_tracking";
+        String contactName = (profile != null) ? profile.trustedContactName : "";
+        String userName = sessionManager.getUserName();
 
-        chatAdapter.notifyMessagesAppended(addedCount);
-        rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+        btnSend.setEnabled(false);
+        btnSend.setText("Listening...");
+        layoutOptionsContainer.setVisibility(View.GONE);
 
-        displayOptionButtons(dialogResponse.options);
+        LlmChatService.generateReplyAsync(
+                this,
+                messageList,
+                category,
+                cyclePhase,
+                userName,
+                contactName,
+                new LlmChatService.Callback() {
+                    @Override
+                    public void onSuccess(LlmChatService.LlmReply reply) {
+                        if (isFinishing() || isSessionFinished) return;
+                        btnSend.setEnabled(true);
+                        btnSend.setText("Send message");
+
+                        messageList.add(new ChatMessage(reply.replyText, false));
+                        chatAdapter.notifyLastMessageInserted();
+                        rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+
+                        displayOptionButtons(reply.quickOptions);
+                    }
+
+                    @Override
+                    public void onError(String errorMessage) {
+                        if (isFinishing() || isSessionFinished) return;
+                        btnSend.setEnabled(true);
+                        btnSend.setText("Send message");
+
+                        messageList.add(new ChatMessage(errorMessage, false));
+                        chatAdapter.notifyLastMessageInserted();
+                        rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+
+                        displayOptionButtons(java.util.Collections.singletonList("Retry"));
+                    }
+                }
+        );
     }
 
     private void handleResumeCheckInReply(String userText) {
