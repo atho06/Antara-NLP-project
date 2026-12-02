@@ -899,29 +899,36 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     private void handleTalkToRealPersonRequest() {
-        String botMsg = "I completely understand. While I'm here as a reflection companion, speaking with a real person can make a big difference.\n\n"
-                + "These external helplines are free and available 24/7:\n"
-                + "• Tele-MANAS (Govt. of India): 14416 (toll-free)\n"
-                + "• KIRAN Mental Health: 1800-599-0019 (toll-free)\n"
-                + "• Vandrevala Foundation: +91 9999 666 555";
+        long userId = sessionManager.getUserId();
+        AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
+        boolean hasContact = profile != null && profile.trustedContactPhone != null && !profile.trustedContactPhone.trim().isEmpty();
 
-        messageList.add(new ChatMessage(botMsg, false));
+        StringBuilder msg = new StringBuilder();
+        msg.append("I completely understand. Speaking with a real person can make a big difference.\n\n");
+
+        List<String> options = new ArrayList<>();
+        if (hasContact) {
+            String contactName = profile.trustedContactName.isEmpty() ? "Emergency Contact" : profile.trustedContactName;
+            msg.append("Your emergency contact (recommended first):\n");
+            msg.append("• ").append(contactName).append(": ").append(profile.trustedContactPhone.trim()).append("\n\n");
+            options.add("Call " + contactName);
+            options.add("Send check-in SMS");
+        } else {
+            msg.append("Calling someone you trust is often the best first step. You haven't added an emergency contact yet—you can add one right here in Antara.\n\n");
+            options.add("Add emergency contact");
+        }
+
+        msg.append("Free 24/7 helplines in India:\n");
+        msg.append("• Tele-MANAS (Govt. of India): 14416 / 1800-891-4416\n");
+        msg.append("• Vandrevala Foundation: +91 9999 666 555");
+
+        messageList.add(new ChatMessage(msg.toString(), false));
         chatAdapter.notifyLastMessageInserted();
         rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
 
-        List<String> options = new ArrayList<>();
         options.add("Call Tele-MANAS (14416)");
-        options.add("Call KIRAN (1800-599-0019)");
         options.add("Call Vandrevala (+91 9999 666 555)");
-
-        long userId = sessionManager.getUserId();
-        AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
-        if (profile != null && profile.trustedContactPhone != null && !profile.trustedContactPhone.trim().isEmpty()) {
-            options.add("Call " + (profile.trustedContactName.isEmpty() ? "emergency contact" : profile.trustedContactName));
-        }
-
         options.add("I'd like to continue reflecting here");
-        options.add("I'm going to call now");
         displayOptionButtons(options);
     }
 

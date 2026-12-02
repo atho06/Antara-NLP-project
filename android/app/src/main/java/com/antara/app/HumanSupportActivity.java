@@ -107,7 +107,7 @@ public class HumanSupportActivity extends AppCompatActivity {
         userProfile = dbHelper.getUserProfile(userId);
         if (userProfile != null && userProfile.trustedContactPhone != null && !userProfile.trustedContactPhone.trim().isEmpty()) {
             String name = userProfile.trustedContactName.isEmpty() ? "Trusted contact" : userProfile.trustedContactName;
-            tvTrustedContactSub.setText("Connected to " + name + " (" + userProfile.trustedContactPhone + ").");
+            tvTrustedContactSub.setText("Your priority support contact: " + name + " (" + userProfile.trustedContactPhone + ").");
             btnTrustedContact.setText("Call " + name);
             btnTrustedContact.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -116,8 +116,8 @@ public class HumanSupportActivity extends AppCompatActivity {
                 }
             });
         } else {
-            tvTrustedContactSub.setText("Choose a friend or family member you feel safe with.");
-            btnTrustedContact.setText("Add a trusted contact");
+            tvTrustedContactSub.setText("Calling someone you trust is often the best first step. You haven't added an emergency contact yet — add someone you feel safe with.");
+            btnTrustedContact.setText("Add an emergency contact");
             btnTrustedContact.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {

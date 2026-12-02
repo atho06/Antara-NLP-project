@@ -46,10 +46,43 @@
                 android:layout_marginTop="8dp"
                 android:text="A real person can help you through this moment." />
 
-            <!-- Card 1: Urgent help -->
+            <!-- Card 1 (Top Priority): Emergency / Trusted Contact -->
             <LinearLayout
                 style="@style/Antara.Panel.Sage"
                 android:layout_marginTop="24dp">
+
+                <TextView
+                    style="@style/Antara.Text.Label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="FIRST STEP • SOMEONE YOU TRUST" />
+
+                <TextView
+                    style="@style/Antara.Text.Subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Reach your emergency contact" />
+
+                <TextView
+                    android:id="@+id/tv_trusted_contact_sub"
+                    style="@style/Antara.Text.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Calling someone you trust is often the best first step. Add a friend or family member you feel safe with." />
+
+                <Button
+                    android:id="@+id/btn_trusted_contact"
+                    style="@style/Antara.Button.Primary"
+                    android:layout_marginTop="16dp"
+                    android:text="Add an emergency contact" />
+            </LinearLayout>
+
+            <!-- Card 2: Urgent help -->
+            <LinearLayout
+                style="@style/Antara.Card"
+                android:layout_marginTop="16dp">
 
                 <TextView
                     style="@style/Antara.Text.Subtitle"
@@ -66,37 +99,11 @@
 
                 <Button
                     android:id="@+id/btn_call_emergency"
-                    style="@style/Antara.Button.Primary"
-                    android:layout_marginTop="16dp"
-                    android:text="Call emergency services • 112" />
-            </LinearLayout>
-
-            <!-- Card 2: Reach someone you trust -->
-            <LinearLayout
-                style="@style/Antara.Card"
-                android:layout_marginTop="16dp">
-
-                <TextView
-                    style="@style/Antara.Text.Subtitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Reach someone you trust" />
-
-                <TextView
-                    android:id="@+id/tv_trusted_contact_sub"
-                    style="@style/Antara.Text.Body"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Choose a friend or family member you feel safe with." />
-
-                <Button
-                    android:id="@+id/btn_trusted_contact"
                     style="@style/Antara.Button.Pill.Soft"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/control_height"
                     android:layout_marginTop="16dp"
-                    android:text="Add a trusted contact" />
+                    android:text="Call emergency services • 112" />
             </LinearLayout>
 
             <!-- Section Label: Support in India -->
