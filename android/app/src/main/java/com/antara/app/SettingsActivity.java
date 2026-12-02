@@ -145,7 +145,12 @@ public class SettingsActivity extends AppCompatActivity {
         if (ThemeHelper.getSavedTheme(this) == mode) return;
         ThemeHelper.setTheme(this, mode);
         updateThemeBadges();
-        recreate();
+
+        Intent refresh = new Intent(this, SettingsActivity.class);
+        refresh.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        startActivity(refresh);
+        finish();
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
     private void updateThemeBadges() {
@@ -249,11 +254,15 @@ public class SettingsActivity extends AppCompatActivity {
 
     private void updateCloudSyncStatusLabel() {
         if (tvCloudSyncStatus == null) return;
-        if (CloudConfig.isConfigured(this)) {
-            tvCloudSyncStatus.setText("Cloud sync connected · Local SQLite active");
+        String status = CloudConfig.isConfigured(this)
+                ? "Cloud sync connected"
+                : "Local SQLite active";
+        if (CloudConfig.isEmailJsConfigured(this)) {
+            status += " · EmailJS active";
         } else {
-            tvCloudSyncStatus.setText("Local SQLite active · Tap to configure optional cloud sync");
+            status += " · Tap to set up EmailJS / Cloud";
         }
+        tvCloudSyncStatus.setText(status);
     }
 
     private void showCloudSyncDialog() {
@@ -263,31 +272,53 @@ public class SettingsActivity extends AppCompatActivity {
         layout.setPadding(pad, dpToPx(8), pad, 0);
 
         final EditText etUrl = new EditText(this);
-        etUrl.setHint("Supabase Project URL (https://xxx.supabase.co)");
+        etUrl.setHint("Supabase Project URL (optional)");
         etUrl.setText(CloudConfig.getSupabaseUrl(this));
         etUrl.setSingleLine(true);
         layout.addView(etUrl);
 
         final EditText etKey = new EditText(this);
-        etKey.setHint("Supabase Anon Key");
+        etKey.setHint("Supabase Anon Key (optional)");
         etKey.setText(CloudConfig.getSupabaseKey(this));
         etKey.setSingleLine(true);
         layout.addView(etKey);
 
+        final EditText etEjsService = new EditText(this);
+        etEjsService.setHint("EmailJS Service ID (for real verification emails)");
+        etEjsService.setText(CloudConfig.getEmailJsServiceId(this));
+        etEjsService.setSingleLine(true);
+        layout.addView(etEjsService);
+
+        final EditText etEjsTemplate = new EditText(this);
+        etEjsTemplate.setHint("EmailJS Template ID");
+        etEjsTemplate.setText(CloudConfig.getEmailJsTemplateId(this));
+        etEjsTemplate.setSingleLine(true);
+        layout.addView(etEjsTemplate);
+
+        final EditText etEjsPublic = new EditText(this);
+        etEjsPublic.setHint("EmailJS Public Key");
+        etEjsPublic.setText(CloudConfig.getEmailJsPublicKey(this));
+        etEjsPublic.setSingleLine(true);
+        layout.addView(etEjsPublic);
+
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                .setTitle("Cloud backup (optional)")
-                .setMessage("Antara always saves everything in your local SQLite database. Add your Supabase project URL and Anon Key to also sync across phones.")
+                .setTitle("Email & cloud setup")
+                .setMessage("Configure EmailJS (emailjs.com) to send real verification codes & emergency contact emails, and optionally Supabase for cloud backup.")
                 .setView(layout)
-                .setPositiveButton("Save & sync now", (dialog, which) -> {
-                    String url = etUrl.getText().toString().trim();
-                    String key = etKey.getText().toString().trim();
-                    CloudConfig.saveConfig(SettingsActivity.this, url, key);
+                .setPositiveButton("Save", (dialog, which) -> {
+                    CloudConfig.saveConfig(SettingsActivity.this,
+                            etUrl.getText().toString().trim(),
+                            etKey.getText().toString().trim());
+                    CloudConfig.saveEmailJsConfig(SettingsActivity.this,
+                            etEjsService.getText().toString().trim(),
+                            etEjsTemplate.getText().toString().trim(),
+                            etEjsPublic.getText().toString().trim());
                     updateCloudSyncStatusLabel();
                     if (CloudConfig.isConfigured(SettingsActivity.this)) {
                         CloudSyncManager.syncUserNowAsync(SettingsActivity.this, sessionManager.getUserId(), (ok, msg) ->
                                 Toast.makeText(SettingsActivity.this, msg, Toast.LENGTH_SHORT).show());
                     } else {
-                        Toast.makeText(SettingsActivity.this, "Cloud sync cleared. Using local SQLite only.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(SettingsActivity.this, "Settings saved.", Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNegativeButton("Cancel", null);

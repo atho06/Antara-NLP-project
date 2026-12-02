@@ -4,19 +4,25 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 /**
- * Cloud configuration for optional Supabase PostgreSQL sync.
- * Leave SUPABASE_URL and SUPABASE_ANON_KEY empty for 100% offline SQLite-only mode,
- * or fill in your Supabase project credentials to enable cross-device sync.
+ * Cloud & Email configuration for optional Supabase sync and EmailJS email delivery.
  */
 public class CloudConfig {
 
-    // Paste your Supabase Project URL and Anon Key here (or configure in Settings -> Cloud Sync)
+    // Optional build-time defaults for Supabase
     public static final String DEFAULT_SUPABASE_URL = "";
     public static final String DEFAULT_SUPABASE_ANON_KEY = "";
+
+    // Optional build-time defaults for EmailJS (free Gmail/Outlook email sending)
+    public static final String DEFAULT_EMAILJS_SERVICE_ID = "";
+    public static final String DEFAULT_EMAILJS_TEMPLATE_ID = "";
+    public static final String DEFAULT_EMAILJS_PUBLIC_KEY = "";
 
     private static final String PREFS = "antara_cloud_config";
     private static final String KEY_URL = "supabase_url";
     private static final String KEY_KEY = "supabase_anon_key";
+    private static final String KEY_EJS_SERVICE = "emailjs_service_id";
+    private static final String KEY_EJS_TEMPLATE = "emailjs_template_id";
+    private static final String KEY_EJS_PUBLIC = "emailjs_public_key";
 
     public static String getSupabaseUrl(Context context) {
         if (!DEFAULT_SUPABASE_URL.trim().isEmpty()) {
@@ -44,6 +50,35 @@ public class CloudConfig {
 
     public static boolean isConfigured(Context context) {
         return !getSupabaseUrl(context).isEmpty() && !getSupabaseKey(context).isEmpty();
+    }
+
+    public static String getEmailJsServiceId(Context context) {
+        if (!DEFAULT_EMAILJS_SERVICE_ID.trim().isEmpty()) return DEFAULT_EMAILJS_SERVICE_ID.trim();
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_EJS_SERVICE, "").trim();
+    }
+
+    public static String getEmailJsTemplateId(Context context) {
+        if (!DEFAULT_EMAILJS_TEMPLATE_ID.trim().isEmpty()) return DEFAULT_EMAILJS_TEMPLATE_ID.trim();
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_EJS_TEMPLATE, "").trim();
+    }
+
+    public static String getEmailJsPublicKey(Context context) {
+        if (!DEFAULT_EMAILJS_PUBLIC_KEY.trim().isEmpty()) return DEFAULT_EMAILJS_PUBLIC_KEY.trim();
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_EJS_PUBLIC, "").trim();
+    }
+
+    public static void saveEmailJsConfig(Context context, String serviceId, String templateId, String publicKey) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(KEY_EJS_SERVICE, serviceId != null ? serviceId.trim() : "")
+                .putString(KEY_EJS_TEMPLATE, templateId != null ? templateId.trim() : "")
+                .putString(KEY_EJS_PUBLIC, publicKey != null ? publicKey.trim() : "")
+                .apply();
+    }
+
+    public static boolean isEmailJsConfigured(Context context) {
+        return !getEmailJsServiceId(context).isEmpty()
+                && !getEmailJsTemplateId(context).isEmpty()
+                && !getEmailJsPublicKey(context).isEmpty();
     }
 
     private static String cleanUrl(String url) {

@@ -1,0 +1,120 @@
+package com.antara.app.data;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+
+import org.json.JSONObject;
+
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Sends real transactional emails (verification OTP codes and emergency contact notifications)
+ * via EmailJS REST API without displaying verification codes on screen.
+ */
+public class EmailService {
+
+    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+
+    public interface EmailCallback {
+        void onResult(boolean sent, String message);
+    }
+
+    public static void sendVerificationOtpEmailAsync(final Context context,
+                                                     final String toEmail,
+                                                     final String toName,
+                                                     final String otpCode,
+                                                     final EmailCallback callback) {
+        final String subject = "Your Antara verification code: " + otpCode;
+        final String message = "Hi " + (toName != null && !toName.trim().isEmpty() ? toName.trim() : "there")
+                + ",\n\nYour Antara email verification code is: " + otpCode
+                + "\n\nEnter this 6-digit code in the app to verify your email address.";
+
+        sendEmailAsync(context, toEmail, toName, subject, message, otpCode, callback);
+    }
+
+    public static void sendEmergencyContactNoticeAsync(final Context context,
+                                                       final String contactEmail,
+                                                       final String contactName,
+                                                       final String userName,
+                                                       final EmailCallback callback) {
+        final String safeUser = (userName != null && !userName.trim().isEmpty()) ? userName.trim() : "Someone you know";
+        final String safeContact = (contactName != null && !contactName.trim().isEmpty()) ? contactName.trim() : "there";
+        final String subject = "You've been added as an emergency contact on Antara";
+        final String message = "Hi " + safeContact + ",\n\n"
+                + safeUser + " has added you as their trusted emergency contact in Antara, "
+                + "a personal reflection app. You may be reached out to if they ever need support from someone they trust.\n\n"
+                + "Thank you for being a safe person in their life.";
+
+        sendEmailAsync(context, contactEmail, safeContact, subject, message, "", callback);
+    }
+
+    private static void sendEmailAsync(final Context context,
+                                       final String toEmail,
+                                       final String toName,
+                                       final String subject,
+                                       final String messageBody,
+                                       final String otpCode,
+                                       final EmailCallback callback) {
+        final Context appCtx = context.getApplicationContext();
+        if (!CloudConfig.isEmailJsConfigured(appCtx)) {
+            MAIN_HANDLER.post(() -> {
+                if (callback != null) {
+                    callback.onResult(false, "Email service is not configured yet.");
+                }
+            });
+            return;
+        }
+
+        EXECUTOR.execute(() -> {
+            boolean sent = false;
+            try {
+                JSONObject params = new JSONObject();
+                params.put("to_email", toEmail.trim());
+                params.put("to_name", (toName != null && !toName.trim().isEmpty()) ? toName.trim() : "Friend");
+                params.put("subject", subject);
+                params.put("message", messageBody);
+                params.put("otp_code", otpCode);
+
+                JSONObject payload = new JSONObject();
+                payload.put("service_id", CloudConfig.getEmailJsServiceId(appCtx));
+                payload.put("template_id", CloudConfig.getEmailJsTemplateId(appCtx));
+                payload.put("user_id", CloudConfig.getEmailJsPublicKey(appCtx));
+                payload.put("template_params", params);
+
+                HttpURLConnection conn = (HttpURLConnection) new URL("https://api.emailjs.com/api/v1.0/email/send").openConnection();
+                try {
+                    conn.setRequestMethod("POST");
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(10000);
+                    conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                    conn.setDoOutput(true);
+                    try (OutputStream os = conn.getOutputStream()) {
+                        os.write(payload.toString().getBytes(StandardCharsets.UTF_8));
+                    }
+                    int code = conn.getResponseCode();
+                    sent = (code >= 200 && code < 300);
+                } finally {
+                    conn.disconnect();
+                }
+            } catch (Exception ignored) {
+                sent = false;
+            }
+
+            final boolean finalSent = sent;
+            MAIN_HANDLER.post(() -> {
+                if (callback != null) {
+                    callback.onResult(finalSent, finalSent
+                            ? "Email sent to " + toEmail
+                            : "Could not send email. Please check your internet and EmailJS configuration.");
+                }
+            });
+        });
+    }
+}

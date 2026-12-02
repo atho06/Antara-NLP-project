@@ -15,12 +15,14 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.antara.app.data.CloudConfig;
 import com.antara.app.data.CloudSyncManager;
+import com.antara.app.data.EmailService;
 
 import java.util.Random;
 
 /**
- * Shared helper for verifying a user's email before adding/updating an emergency contact
- * and notifying the emergency contact via SMS or Email.
+ * Shared helper for verifying a user's email via real email delivery (EmailJS or Supabase)
+ * before adding/updating an emergency contact, and sending a real email + SMS option
+ * to notify the emergency contact.
  */
 public class EmergencyContactHelper {
 
@@ -29,25 +31,41 @@ public class EmergencyContactHelper {
                                                    final String actionTarget,
                                                    final Runnable onVerified) {
         final String safeEmail = (userEmail != null) ? userEmail.trim() : "";
+        if (!Patterns.EMAIL_ADDRESS.matcher(safeEmail).matches()) {
+            Toast.makeText(activity, "Please add a valid email to your profile first.", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
-        if (CloudConfig.isConfigured(activity) && Patterns.EMAIL_ADDRESS.matcher(safeEmail).matches()) {
+        if (CloudConfig.isEmailJsConfigured(activity)) {
+            final String otp = generateOtp();
+            Toast.makeText(activity, "Sending verification code to " + safeEmail + "...", Toast.LENGTH_SHORT).show();
+            EmailService.sendVerificationOtpEmailAsync(activity, safeEmail, "", otp, (sent, msg) -> {
+                if (activity.isFinishing()) return;
+                if (sent) {
+                    showVerificationDialog(activity, false, otp, safeEmail, actionTarget, onVerified);
+                } else {
+                    Toast.makeText(activity, msg, Toast.LENGTH_LONG).show();
+                }
+            });
+        } else if (CloudConfig.isConfigured(activity)) {
             Toast.makeText(activity, "Sending verification code to " + safeEmail + "...", Toast.LENGTH_SHORT).show();
             CloudSyncManager.sendExistingUserEmailOtpAsync(activity, safeEmail, (sent, msg) -> {
                 if (activity.isFinishing()) return;
                 if (sent) {
                     showVerificationDialog(activity, true, null, safeEmail, actionTarget, onVerified);
                 } else {
-                    showVerificationDialog(activity, false, generateOtp(), safeEmail, actionTarget, onVerified);
+                    Toast.makeText(activity, "Could not send verification email. Check your internet and Supabase settings.", Toast.LENGTH_LONG).show();
                 }
             });
         } else {
-            showVerificationDialog(activity, false, generateOtp(), safeEmail, actionTarget, onVerified);
+            showEmailServiceNotConfiguredDialog(activity, () ->
+                    verifyUserEmailBeforeAction(activity, userEmail, actionTarget, onVerified));
         }
     }
 
     private static void showVerificationDialog(final Activity activity,
-                                               final boolean isCloudEmail,
-                                               final String localCode,
+                                               final boolean isSupabaseOtp,
+                                               final String expectedOtp,
                                                final String userEmail,
                                                final String actionTarget,
                                                final Runnable onVerified) {
@@ -58,24 +76,18 @@ public class EmergencyContactHelper {
         container.setPadding(pad, pad / 2, pad, 0);
 
         final EditText input = new EditText(activity);
-        input.setHint("Enter 6-digit verification code");
+        input.setHint("Enter 6-digit code from your email");
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         input.setSingleLine(true);
         container.addView(input);
 
-        String targetEmailLabel = userEmail.isEmpty() ? "your account" : userEmail;
-        String message = isCloudEmail
-                ? "We sent a 6-digit verification code to " + targetEmailLabel + " to confirm updating your " + actionTarget + "."
-                : "Offline verification: enter this 6-digit code to confirm updating your " + actionTarget
-                  + " (" + targetEmailLabel + ").\n\nVerification code: " + localCode;
-
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("Verify your email")
-                .setMessage(message)
+                .setMessage("We sent a 6-digit verification code to " + userEmail + " to confirm updating your " + actionTarget + ". Please check your inbox.")
                 .setView(container)
                 .setCancelable(false)
                 .setPositiveButton("Verify & continue", null)
-                .setNeutralButton("Resend code", null)
+                .setNeutralButton("Resend email", null)
                 .setNegativeButton("Cancel", null)
                 .create();
 
@@ -86,11 +98,11 @@ public class EmergencyContactHelper {
             btnVerify.setOnClickListener(v -> {
                 String entered = input.getText().toString().trim();
                 if (entered.isEmpty()) {
-                    Toast.makeText(activity, "Please enter the verification code.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(activity, "Please enter the code sent to your email.", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
-                if (isCloudEmail) {
+                if (isSupabaseOtp) {
                     btnVerify.setEnabled(false);
                     CloudSyncManager.verifyExistingUserEmailOtpAsync(activity, userEmail, entered, (ok, msg) -> {
                         btnVerify.setEnabled(true);
@@ -102,27 +114,81 @@ public class EmergencyContactHelper {
                         }
                     });
                 } else {
-                    if (entered.equals(localCode)) {
+                    if (entered.equals(expectedOtp)) {
                         dialog.dismiss();
                         if (onVerified != null) onVerified.run();
                     } else {
-                        Toast.makeText(activity, "That code didn't match. Please try again.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(activity, "That code didn't match. Please check your email.", Toast.LENGTH_SHORT).show();
                     }
                 }
             });
 
             btnResend.setOnClickListener(v -> {
-                if (isCloudEmail) {
+                if (isSupabaseOtp) {
                     CloudSyncManager.sendExistingUserEmailOtpAsync(activity, userEmail, (sent, msg) ->
                             Toast.makeText(activity, sent ? "Verification email resent." : "Could not resend right now.", Toast.LENGTH_SHORT).show());
                 } else {
-                    dialog.dismiss();
-                    showVerificationDialog(activity, false, generateOtp(), userEmail, actionTarget, onVerified);
+                    String newOtp = generateOtp();
+                    EmailService.sendVerificationOtpEmailAsync(activity, userEmail, "", newOtp, (sent, msg) -> {
+                        if (sent) {
+                            Toast.makeText(activity, "New verification code sent to " + userEmail, Toast.LENGTH_SHORT).show();
+                            dialog.dismiss();
+                            showVerificationDialog(activity, false, newOtp, userEmail, actionTarget, onVerified);
+                        } else {
+                            Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show();
+                        }
+                    });
                 }
             });
         });
 
         dialog.show();
+    }
+
+    public static void showEmailServiceNotConfiguredDialog(final Activity activity, final Runnable onSaved) {
+        LinearLayout layout = new LinearLayout(activity);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 20, activity.getResources().getDisplayMetrics());
+        layout.setPadding(pad, pad / 2, pad, 0);
+
+        final EditText etService = new EditText(activity);
+        etService.setHint("EmailJS Service ID (e.g. service_xxxxxxx)");
+        etService.setText(CloudConfig.getEmailJsServiceId(activity));
+        etService.setSingleLine(true);
+        layout.addView(etService);
+
+        final EditText etTemplate = new EditText(activity);
+        etTemplate.setHint("EmailJS Template ID (e.g. template_xxxxxxx)");
+        etTemplate.setText(CloudConfig.getEmailJsTemplateId(activity));
+        etTemplate.setSingleLine(true);
+        layout.addView(etTemplate);
+
+        final EditText etPublicKey = new EditText(activity);
+        etPublicKey.setHint("EmailJS Public Key");
+        etPublicKey.setText(CloudConfig.getEmailJsPublicKey(activity));
+        etPublicKey.setSingleLine(true);
+        layout.addView(etPublicKey);
+
+        new AlertDialog.Builder(activity)
+                .setTitle("Email service setup required")
+                .setMessage("To send real verification codes via email, enter your free EmailJS credentials (from emailjs.com):")
+                .setView(layout)
+                .setPositiveButton("Save & send email", (dialog, which) -> {
+                    CloudConfig.saveEmailJsConfig(
+                            activity,
+                            etService.getText().toString(),
+                            etTemplate.getText().toString(),
+                            etPublicKey.getText().toString()
+                    );
+                    if (CloudConfig.isEmailJsConfigured(activity) && onSaved != null) {
+                        onSaved.run();
+                    } else {
+                        Toast.makeText(activity, "Please fill all 3 EmailJS fields.", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     public static void notifyEmergencyContact(final Activity activity,
@@ -158,32 +224,52 @@ public class EmergencyContactHelper {
                 + " has added you as their trusted emergency contact in Antara. "
                 + "You may be reached out to if they ever need support from someone they trust.";
 
+        // Automatically send real notification email in background if EmailJS is configured and email is provided
+        if (!email.isEmpty() && CloudConfig.isEmailJsConfigured(activity)) {
+            EmailService.sendEmergencyContactNoticeAsync(activity, email, safeContact, safeUser, (sent, msg) -> {
+                if (!activity.isFinishing()) {
+                    Toast.makeText(activity,
+                            sent ? "Notification email sent to " + email : "Could not auto-send email to " + email,
+                            Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        String dialogMsg;
+        if (!email.isEmpty() && CloudConfig.isEmailJsConfigured(activity)) {
+            dialogMsg = safeContact + " has been saved and an email notification is being sent to " + email + ".";
+            if (!phone.isEmpty()) {
+                dialogMsg += "\n\nWould you also like to open your SMS app to text them?";
+            }
+        } else {
+            dialogMsg = safeContact + " has been saved as your emergency contact.\n\n"
+                    + "Send them a quick message to let them know?\n\n\"" + body + "\"";
+        }
+
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
                 .setTitle("Let " + safeContact + " know")
-                .setMessage(safeContact + " has been saved as your emergency contact.\n\n"
-                        + "Send them a quick message to let them know you've listed them as your trusted contact?\n\n\""
-                        + body + "\"")
+                .setMessage(dialogMsg)
                 .setCancelable(false)
-                .setNegativeButton("Not now", (dialog, which) -> {
+                .setNegativeButton("Done", (dialog, which) -> {
                     if (onDone != null) onDone.run();
                 });
 
         if (!phone.isEmpty()) {
-            builder.setPositiveButton("Send SMS", (dialog, which) -> {
+            builder.setPositiveButton("Open SMS app", (dialog, which) -> {
                 openSmsComposer(activity, phone, body);
                 if (onDone != null) onDone.run();
             });
         }
 
-        if (!email.isEmpty()) {
+        if (!email.isEmpty() && !CloudConfig.isEmailJsConfigured(activity)) {
             Runnable emailAction = () -> {
                 openEmailComposer(activity, email, "You've been added as an emergency contact on Antara", body);
                 if (onDone != null) onDone.run();
             };
             if (phone.isEmpty()) {
-                builder.setPositiveButton("Send Email", (dialog, which) -> emailAction.run());
+                builder.setPositiveButton("Open Email app", (dialog, which) -> emailAction.run());
             } else {
-                builder.setNeutralButton("Send Email", (dialog, which) -> emailAction.run());
+                builder.setNeutralButton("Open Email app", (dialog, which) -> emailAction.run());
             }
         }
 

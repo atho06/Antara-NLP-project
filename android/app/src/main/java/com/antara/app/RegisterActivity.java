@@ -17,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.data.CloudConfig;
 import com.antara.app.data.CloudSyncManager;
+import com.antara.app.data.EmailService;
 import com.antara.app.data.SessionManager;
 import com.antara.app.utils.EmergencyContactHelper;
 import com.antara.app.utils.ThemeHelper;
@@ -50,19 +51,8 @@ public class RegisterActivity extends AppCompatActivity {
         btnSubmit = findViewById(R.id.btn_reg_submit);
         tvLogin = findViewById(R.id.tv_reg_login);
 
-        btnSubmit.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                handleRegister();
-            }
-        });
-
-        tvLogin.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                finish();
-            }
-        });
+        btnSubmit.setOnClickListener(v -> handleRegister());
+        tvLogin.setOnClickListener(v -> finish());
     }
 
     private void handleRegister() {
@@ -94,22 +84,33 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
-        if (CloudConfig.isConfigured(this)) {
+        if (CloudConfig.isEmailJsConfigured(this)) {
+            final String otp = generateOtp();
             btnSubmit.setEnabled(false);
-            btnSubmit.setText("Sending verification...");
+            btnSubmit.setText("Sending verification email...");
+            EmailService.sendVerificationOtpEmailAsync(this, email, name, otp, (sent, msg) -> {
+                btnSubmit.setEnabled(true);
+                btnSubmit.setText("Create account");
+                if (sent) {
+                    showEmailVerificationDialog(false, otp, name, email, password, phone, contactName, contactPhone, contactEmail);
+                } else {
+                    Toast.makeText(RegisterActivity.this, msg, Toast.LENGTH_LONG).show();
+                }
+            });
+        } else if (CloudConfig.isConfigured(this)) {
+            btnSubmit.setEnabled(false);
+            btnSubmit.setText("Sending verification email...");
             CloudSyncManager.sendSignupVerificationEmailAsync(this, email, password, (sent, msg) -> {
                 btnSubmit.setEnabled(true);
                 btnSubmit.setText("Create account");
                 if (sent) {
                     showEmailVerificationDialog(true, null, name, email, password, phone, contactName, contactPhone, contactEmail);
                 } else {
-                    String localCode = generateOtp();
-                    showEmailVerificationDialog(false, localCode, name, email, password, phone, contactName, contactPhone, contactEmail);
+                    Toast.makeText(RegisterActivity.this, "Could not send verification email. Check your internet and Supabase Auth settings.", Toast.LENGTH_LONG).show();
                 }
             });
         } else {
-            String localCode = generateOtp();
-            showEmailVerificationDialog(false, localCode, name, email, password, phone, contactName, contactPhone, contactEmail);
+            EmergencyContactHelper.showEmailServiceNotConfiguredDialog(this, () -> handleRegister());
         }
     }
 
@@ -117,8 +118,8 @@ public class RegisterActivity extends AppCompatActivity {
         return String.valueOf(100000 + new Random().nextInt(900000));
     }
 
-    private void showEmailVerificationDialog(final boolean isCloudEmail,
-                                             final String localCode,
+    private void showEmailVerificationDialog(final boolean isSupabaseOtp,
+                                             final String expectedOtp,
                                              final String name,
                                              final String email,
                                              final String password,
@@ -132,22 +133,18 @@ public class RegisterActivity extends AppCompatActivity {
         container.setPadding(pad, pad / 2, pad, 0);
 
         final EditText etCode = new EditText(this);
-        etCode.setHint("Enter 6-digit verification code");
+        etCode.setHint("Enter 6-digit code from your email");
         etCode.setInputType(InputType.TYPE_CLASS_NUMBER);
         etCode.setSingleLine(true);
         container.addView(etCode);
 
-        String message = isCloudEmail
-                ? "We sent a 6-digit verification code to " + email + ". Enter it below to verify your email and create your account."
-                : "Offline verification: enter this 6-digit code to verify " + email + " on this device.\n\nVerification code: " + localCode;
-
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Verify your email")
-                .setMessage(message)
+                .setMessage("We sent a 6-digit verification code to " + email + ". Please check your inbox (and spam folder) and enter it below.")
                 .setView(container)
                 .setCancelable(false)
                 .setPositiveButton("Verify & create", null)
-                .setNeutralButton("Resend code", null)
+                .setNeutralButton("Resend email", null)
                 .setNegativeButton("Cancel", null)
                 .create();
 
@@ -158,11 +155,11 @@ public class RegisterActivity extends AppCompatActivity {
             btnVerify.setOnClickListener(v -> {
                 String entered = etCode.getText().toString().trim();
                 if (entered.isEmpty()) {
-                    Toast.makeText(RegisterActivity.this, "Please enter the verification code.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(RegisterActivity.this, "Please enter the code sent to your email.", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
-                if (isCloudEmail) {
+                if (isSupabaseOtp) {
                     btnVerify.setEnabled(false);
                     CloudSyncManager.verifySignupOtpAsync(RegisterActivity.this, email, entered, (ok, msg) -> {
                         btnVerify.setEnabled(true);
@@ -174,23 +171,30 @@ public class RegisterActivity extends AppCompatActivity {
                         }
                     });
                 } else {
-                    if (entered.equals(localCode)) {
+                    if (entered.equals(expectedOtp)) {
                         dialog.dismiss();
                         completeRegistration(name, email, password, phone, contactName, contactPhone, contactEmail);
                     } else {
-                        Toast.makeText(RegisterActivity.this, "That code didn't match. Please try again.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(RegisterActivity.this, "That code didn't match. Please check your email.", Toast.LENGTH_SHORT).show();
                     }
                 }
             });
 
             btnResend.setOnClickListener(v -> {
-                if (isCloudEmail) {
+                if (isSupabaseOtp) {
                     CloudSyncManager.sendSignupVerificationEmailAsync(RegisterActivity.this, email, password, (sent, msg) ->
                             Toast.makeText(RegisterActivity.this, sent ? "Verification email resent." : "Could not resend right now.", Toast.LENGTH_SHORT).show());
                 } else {
-                    String newCode = generateOtp();
-                    dialog.dismiss();
-                    showEmailVerificationDialog(false, newCode, name, email, password, phone, contactName, contactPhone, contactEmail);
+                    String newOtp = generateOtp();
+                    EmailService.sendVerificationOtpEmailAsync(RegisterActivity.this, email, name, newOtp, (sent, msg) -> {
+                        if (sent) {
+                            Toast.makeText(RegisterActivity.this, "New verification code sent to " + email, Toast.LENGTH_SHORT).show();
+                            dialog.dismiss();
+                            showEmailVerificationDialog(false, newOtp, name, email, password, phone, contactName, contactPhone, contactEmail);
+                        } else {
+                            Toast.makeText(RegisterActivity.this, msg, Toast.LENGTH_SHORT).show();
+                        }
+                    });
                 }
             });
         });
