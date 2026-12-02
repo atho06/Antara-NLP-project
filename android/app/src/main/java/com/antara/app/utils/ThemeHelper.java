@@ -1,9 +1,16 @@
 package com.antara.app.utils;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.os.Build;
+import android.view.View;
+import android.view.Window;
 
 import androidx.appcompat.app.AppCompatDelegate;
+
+import com.antara.app.R;
 
 public class ThemeHelper {
 
@@ -12,24 +19,89 @@ public class ThemeHelper {
 
     public static final int THEME_LIGHT = 0;
     public static final int THEME_DARK = 1;
-    public static final int THEME_SYSTEM = 2;
-    public static final int THEME_AMBER = 3; // Warm Sunrise
-    public static final int THEME_MINT = 4;  // Serene Sage
+    public static final int THEME_SOFT_PASTEL = 2;
+    public static final int THEME_SYSTEM = 3;
 
     public static void applyTheme(Context context) {
+        if (context == null) return;
         int mode = getSavedTheme(context);
-        applyMode(mode);
+        int resolvedMode = mode;
+        if (mode == THEME_SYSTEM) {
+            int nightModeFlags = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            if (nightModeFlags == Configuration.UI_MODE_NIGHT_YES) {
+                resolvedMode = THEME_DARK;
+            } else {
+                resolvedMode = THEME_LIGHT;
+            }
+        }
+
+        if (resolvedMode == THEME_DARK) {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+        } else {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+        }
+
+        if (context instanceof Activity) {
+            applyTheme((Activity) context);
+        }
+    }
+
+    public static void applyTheme(Activity activity) {
+        if (activity == null) return;
+        int mode = getSavedTheme(activity);
+        int resolvedMode = mode;
+        if (mode == THEME_SYSTEM) {
+            int nightModeFlags = activity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            if (nightModeFlags == Configuration.UI_MODE_NIGHT_YES) {
+                resolvedMode = THEME_DARK;
+            } else {
+                resolvedMode = THEME_LIGHT;
+            }
+        }
+
+        switch (resolvedMode) {
+            case THEME_DARK:
+                activity.setTheme(R.style.Theme_Antara_Dark);
+                break;
+            case THEME_SOFT_PASTEL:
+                activity.setTheme(R.style.Theme_Antara_SoftPastel);
+                break;
+            case THEME_LIGHT:
+            default:
+                activity.setTheme(R.style.Theme_Antara_Light);
+                break;
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            Window window = activity.getWindow();
+            if (window != null) {
+                View decor = window.getDecorView();
+                int flags = decor.getSystemUiVisibility();
+                if (resolvedMode == THEME_DARK) {
+                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                } else {
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    if (resolvedMode == THEME_DARK) {
+                        flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    } else {
+                        flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    }
+                }
+                decor.setSystemUiVisibility(flags);
+            }
+        }
     }
 
     public static void setTheme(Context context, int mode) {
         SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         prefs.edit().putInt(KEY_THEME_MODE, mode).apply();
-        applyMode(mode);
     }
 
     public static int getSavedTheme(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        return prefs.getInt(KEY_THEME_MODE, THEME_SYSTEM);
+        return prefs.getInt(KEY_THEME_MODE, THEME_LIGHT);
     }
 
     public static String getThemeName(int mode) {
@@ -38,44 +110,11 @@ public class ThemeHelper {
                 return "Light";
             case THEME_DARK:
                 return "Dark";
-            case THEME_AMBER:
-                return "Warm light (uses standard light)";
-            case THEME_MINT:
-                return "Sage light (uses standard light)";
+            case THEME_SOFT_PASTEL:
+                return "Soft pastel";
             case THEME_SYSTEM:
             default:
-                return "Match system";
-        }
-    }
-
-    public static int recommendThemeForEmotion(String emotion) {
-        if (emotion == null) return THEME_SYSTEM;
-        String lower = emotion.toLowerCase();
-        if (lower.contains("sad") || lower.contains("low") || lower.contains("exhaust")) {
-            return THEME_AMBER; // Warm uplifting tones
-        } else if (lower.contains("stress") || lower.contains("anxi") || lower.contains("anger") || lower.contains("frustrat")) {
-            return THEME_MINT;  // Soothing grounding green
-        } else if (lower.contains("joy") || lower.contains("humor")) {
-            return THEME_LIGHT; // Bright blossom
-        } else {
-            return THEME_DARK;  // Night / Midnight calm
-        }
-    }
-
-    private static void applyMode(int mode) {
-        switch (mode) {
-            case THEME_LIGHT:
-            case THEME_AMBER:
-            case THEME_MINT:
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-                break;
-            case THEME_DARK:
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
-                break;
-            case THEME_SYSTEM:
-            default:
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-                break;
+                return "Follow system";
         }
     }
 }

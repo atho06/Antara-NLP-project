@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Custom theme attributes for Antara botanical design system -->
+    <attr name="antaraBackground" format="color" />
+    <attr name="antaraSurface" format="color" />
+    <attr name="antaraPanelSage" format="color" />
+    <attr name="antaraPanelReminder" format="color" />
+    <attr name="antaraPrimary" format="color" />
+    <attr name="antaraOnPrimary" format="color" />
+    <attr name="antaraTextPrimary" format="color" />
+    <attr name="antaraTextSecondary" format="color" />
+    <attr name="antaraTextMuted" format="color" />
+    <attr name="antaraBorder" format="color" />
+    <attr name="antaraRingColor" format="color" />
+    <attr name="antaraActiveNav" format="color" />
+    <attr name="antaraInactiveNav" format="color" />
+    <attr name="antaraInputBg" format="color" />
+</resources>

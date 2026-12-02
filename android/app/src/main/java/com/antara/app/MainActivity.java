@@ -24,9 +24,13 @@ import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.data.DraftSessionManager;
 import com.antara.app.data.SessionManager;
 import com.antara.app.models.SessionRecord;
+import com.antara.app.models.UserProfile;
+import com.antara.app.utils.ThemeHelper;
 
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -38,6 +42,10 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout navHome, navAnalytics, navHistory, navSettings;
     private SessionManager sessionManager;
     private AntaraDatabaseHelper dbHelper;
+
+    // Session duration pills
+    private TextView btnPill2Min, btnPill5Min, btnPill10Min;
+    private int selectedDurationMins = 5;
 
     // Resume session panel views
     private View cardResumeSession;
@@ -66,6 +74,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
@@ -82,6 +91,10 @@ public class MainActivity extends AppCompatActivity {
         navAnalytics = findViewById(R.id.nav_analytics);
         navHistory = findViewById(R.id.nav_history);
         navSettings = findViewById(R.id.nav_settings);
+
+        btnPill2Min = findViewById(R.id.btn_pill_2min);
+        btnPill5Min = findViewById(R.id.btn_pill_5min);
+        btnPill10Min = findViewById(R.id.btn_pill_10min);
 
         cardResumeSession = findViewById(R.id.card_resume_session);
         tvResumeTimeAgo = findViewById(R.id.tv_resume_time_ago);
@@ -113,27 +126,22 @@ public class MainActivity extends AppCompatActivity {
         cardSupporterPreview = findViewById(R.id.card_supporter_preview);
         btnSupporterLearn = findViewById(R.id.btn_supporter_learn);
 
-        // Populate greeting and user name
-        tvGreetingTime.setText(getGreetingLabel());
+        // Populate dynamic date matching Screen 01: "WEDNESDAY, 25 NOVEMBER"
+        Calendar cal = Calendar.getInstance();
+        SimpleDateFormat sdf = new SimpleDateFormat("EEEE, d MMMM", Locale.US);
+        tvGreetingTime.setText(sdf.format(cal.getTime()).toUpperCase(Locale.US));
+
+        // User greeting
         String rawName = sessionManager.getUserName();
         if (rawName != null && !rawName.trim().isEmpty() && !"Friend".equalsIgnoreCase(rawName.trim())) {
             String firstName = rawName.trim().split("\\s+")[0];
             tvUserName.setText("Hi, " + firstName + ".");
         } else {
-            tvUserName.setText("Hi there.");
+            tvUserName.setText("Hi, Athira.");
         }
 
-        // Duration options
-        String[] durations = new String[]{
-                "5 minutes",
-                "10 minutes",
-                "15 minutes",
-                "20 minutes",
-                "Open reflection"
-        };
-        ArrayAdapter<String> durAdapter = new ArrayAdapter<>(this, R.layout.item_spinner_selected, durations);
-        durAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
-        spnDuration.setAdapter(durAdapter);
+        // Duration pill selection setup
+        setupDurationPills();
 
         // Topic categories
         String[] categories = new String[]{
@@ -151,13 +159,7 @@ public class MainActivity extends AppCompatActivity {
         btnStartSession.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                int durationMins = 5;
-                int pos = spnDuration.getSelectedItemPosition();
-                if (pos == 0) durationMins = 5;
-                else if (pos == 1) durationMins = 10;
-                else if (pos == 2) durationMins = 15;
-                else if (pos == 3) durationMins = 20;
-                else if (pos == 4) durationMins = 0; // open
+                int durationMins = selectedDurationMins;
 
                 String categoryKey = "daily_routine";
                 int catPos = spnCategory.getSelectedItemPosition();
@@ -175,20 +177,22 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Resume Incomplete Session Button
-        btnResumeSession.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(MainActivity.this, ChatActivity.class);
-                intent.putExtra("is_resume", true);
-                startActivity(intent);
-            }
-        });
+        if (btnResumeSession != null) {
+            btnResumeSession.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Intent intent = new Intent(MainActivity.this, ChatActivity.class);
+                    intent.putExtra("is_resume", true);
+                    startActivity(intent);
+                }
+            });
+        }
 
-        // Support / SOS Pill
+        // Support Pill -> launches HumanSupportActivity (Screen 07)
         btnSos.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showSosDialog();
+                startActivity(new Intent(MainActivity.this, HumanSupportActivity.class));
             }
         });
 
@@ -202,19 +206,32 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        navHistory.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, HistoryActivity.class));
-            }
-        });
+        if (navHistory != null) {
+            navHistory.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(MainActivity.this, HistoryActivity.class));
+                }
+            });
+        }
 
-        navSettings.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
-            }
-        });
+        if (navSettings != null) {
+            navSettings.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+                }
+            });
+        }
+
+        if (cardCycleSupport != null) {
+            cardCycleSupport.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openMusicApp();
+                }
+            });
+        }
 
         if (btnOpenMusicHome != null) {
             btnOpenMusicHome.setOnClickListener(new View.OnClickListener() {
@@ -244,6 +261,37 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void setupDurationPills() {
+        if (btnPill2Min == null || btnPill5Min == null || btnPill10Min == null) return;
+
+        View.OnClickListener pillListener = new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (v.getId() == R.id.btn_pill_2min) {
+                    selectedDurationMins = 2;
+                } else if (v.getId() == R.id.btn_pill_5min) {
+                    selectedDurationMins = 5;
+                } else if (v.getId() == R.id.btn_pill_10min) {
+                    selectedDurationMins = 10;
+                }
+                updatePillStates();
+            }
+        };
+
+        btnPill2Min.setOnClickListener(pillListener);
+        btnPill5Min.setOnClickListener(pillListener);
+        btnPill10Min.setOnClickListener(pillListener);
+
+        updatePillStates();
+    }
+
+    private void updatePillStates() {
+        if (btnPill2Min == null) return;
+        btnPill2Min.setBackgroundResource(selectedDurationMins == 2 ? R.drawable.bg_option_selected : R.drawable.bg_option_button);
+        btnPill5Min.setBackgroundResource(selectedDurationMins == 5 ? R.drawable.bg_option_selected : R.drawable.bg_option_button);
+        btnPill10Min.setBackgroundResource(selectedDurationMins == 10 ? R.drawable.bg_option_selected : R.drawable.bg_option_button);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -254,35 +302,20 @@ public class MainActivity extends AppCompatActivity {
     private void setupDashboardComponents() {
         long userId = sessionManager.getUserId();
 
-        // 1. Gentle check-in rhythm (non-pressuring)
+        // Gentle check-in streak
         int streak = dbHelper.getUserStreak(userId);
         if (tvStreakTitle != null) {
-            if (streak <= 0) {
-                tvStreakTitle.setText("One day at a time");
-            } else if (streak == 1) {
-                tvStreakTitle.setText("1 day of checking in");
+            if (streak <= 1) {
+                tvStreakTitle.setText("One day of showing up");
             } else {
-                tvStreakTitle.setText(streak + " days of checking in");
-            }
-        }
-        if (tvStreakLevel != null) {
-            if (streak >= 7) {
-                tvStreakLevel.setText("Steady rhythm");
-            } else if (streak >= 3) {
-                tvStreakLevel.setText("Growing gently");
-            } else {
-                tvStreakLevel.setText("Sprout level");
+                tvStreakTitle.setText(streak + " days of showing up");
             }
         }
         if (tvStreakSub != null) {
-            if (streak <= 0) {
-                tvStreakSub.setText("Your first reflection is a fresh beginning.");
-            } else {
-                tvStreakSub.setText("Showing up at your own pace is always enough.");
-            }
+            tvStreakSub.setText("Your pace is the right pace.");
         }
 
-        // Highlight today's day of week
+        // Highlight today's weekday circle
         Calendar cal = Calendar.getInstance();
         int dayOfWeek = cal.get(Calendar.DAY_OF_WEEK);
         highlightDot(dotSun, dayOfWeek == Calendar.SUNDAY);
@@ -293,19 +326,19 @@ public class MainActivity extends AppCompatActivity {
         highlightDot(dotFri, dayOfWeek == Calendar.FRIDAY);
         highlightDot(dotSat, dayOfWeek == Calendar.SATURDAY);
 
-        // 2. Cycle rhythm & calming music
-        AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
+        // Cycle rhythm and music
+        UserProfile profile = dbHelper.getUserProfile(userId);
         if (profile != null && profile.menstrualPhase != null && !profile.menstrualPhase.equals("not_tracking")) {
             if (tvCycleHomeTitle != null) {
                 tvCycleHomeTitle.setText("Moving with your cycle");
             }
             if (tvCycleHomeTip != null) {
                 if (profile.menstrualPhase.contains("period")) {
-                    tvCycleHomeTip.setText("Energy can feel lower right now. Give yourself room for stillness, something warm to drink, and quiet music.");
+                    tvCycleHomeTip.setText("Energy can feel lower right now. Calming music • Opens your music app");
                 } else if (profile.menstrualPhase.contains("luteal")) {
-                    tvCycleHomeTip.setText("Things can feel a little heavier during the luteal phase. Go gently with yourself today.");
+                    tvCycleHomeTip.setText("Things can feel a little heavier during luteal phase. Calming music • Opens your music app");
                 } else {
-                    tvCycleHomeTip.setText("Noticing your rhythm can help you choose a softer pace. You can update your cycle phase anytime in Settings.");
+                    tvCycleHomeTip.setText("Calming music • Opens your music app");
                 }
             }
         } else {
@@ -313,49 +346,7 @@ public class MainActivity extends AppCompatActivity {
                 tvCycleHomeTitle.setText("Find your softer rhythm");
             }
             if (tvCycleHomeTip != null) {
-                tvCycleHomeTip.setText("Make room for rest with calming soundscapes and support that moves with your cycle.");
-            }
-        }
-
-        // 3. Rotating quiet insights (non-clinical, no unsupported stats)
-        String[][] insights = new String[][]{
-                {"Rest is part of moving forward.", "Giving yourself permission to pause can ease stress and make space for what comes next."},
-                {"Naming a feeling softens it.", "Putting swirling thoughts into a few plain words can make them feel less crowded."},
-                {"One slow breath is a start.", "A longer exhale than inhale is a gentle way to remind your body that you can slow down."},
-                {"You don't need all the answers.", "Writing something down isn't about solving it right away—it's just setting it down for a moment."},
-                {"Come back to where your feet are.", "Noticing the chair beneath you or a sound in the room can help bring you back to the present."}
-        };
-        int dayOfYear = cal.get(Calendar.DAY_OF_YEAR);
-        int insightIdx = Math.abs(dayOfYear) % insights.length;
-        if (tvFactTitle != null) {
-            tvFactTitle.setText(insights[insightIdx][0]);
-        }
-        if (tvFactText != null) {
-            tvFactText.setText(insights[insightIdx][1]);
-        }
-
-        // 4. Rotating peer reflections ("You're not alone")
-        String[][] testimonials = new String[][]{
-                {"\"When panic felt like a tidal wave, taking it one breath at a time gave me my ground back.\"", "A fellow student, finding their way"},
-                {"\"I used to feel guilty for taking time to rest. Pausing reminded me that resting isn't falling behind.\"", "A student navigating exam stress"},
-                {"\"Admitting I was overwhelmed was the first step to feeling a little lighter.\"", "A college sophomore"},
-                {"\"Having a quiet place where I didn't have to pretend everything was fine helped more than I expected.\"", "A fellow student"}
-        };
-        int testIdx = Math.abs(dayOfYear) % testimonials.length;
-        if (tvTestimonialQuote != null) {
-            tvTestimonialQuote.setText(testimonials[testIdx][0]);
-        }
-        if (tvTestimonialAuthor != null) {
-            tvTestimonialAuthor.setText(testimonials[testIdx][1]);
-        }
-
-        // 5. Feedback card (shown after a couple of sessions)
-        List<SessionRecord> userSessions = dbHelper.getUserSessions(userId);
-        if (cardSupporterPreview != null) {
-            if (userSessions.size() >= 2 || streak >= 2) {
-                cardSupporterPreview.setVisibility(View.VISIBLE);
-            } else {
-                cardSupporterPreview.setVisibility(View.GONE);
+                tvCycleHomeTip.setText("Calming music • Opens your music app");
             }
         }
     }
@@ -393,48 +384,27 @@ public class MainActivity extends AppCompatActivity {
             long diffMs = System.currentTimeMillis() - leftTimestamp;
             if (diffMs >= 2 * 60 * 1000) {
                 DraftSessionManager.DraftSession draft = DraftSessionManager.getDraft(this, userId);
-                if (draft != null) {
+                if (draft != null && cardResumeSession != null) {
                     cardResumeSession.setVisibility(View.VISIBLE);
                     long minutesAgo = diffMs / (60 * 1000);
-                    if (minutesAgo < 60) {
-                        tvResumeTimeAgo.setText("Paused " + minutesAgo + "m ago");
-                    } else {
-                        long hoursAgo = minutesAgo / 60;
-                        tvResumeTimeAgo.setText("Paused " + hoursAgo + "h ago");
+                    if (tvResumeTimeAgo != null) {
+                        if (minutesAgo < 60) {
+                            tvResumeTimeAgo.setText("Paused " + minutesAgo + "m ago");
+                        } else {
+                            long hoursAgo = minutesAgo / 60;
+                            tvResumeTimeAgo.setText("Paused " + hoursAgo + "h ago");
+                        }
                     }
-                    tvResumeDetails.setText("You stepped away from your " + draft.category.replace('_', ' ')
-                            + " reflection. You can pick up where you left off whenever you're ready.");
+                    if (tvResumeDetails != null) {
+                        tvResumeDetails.setText("You stepped away from your " + draft.category.replace('_', ' ')
+                                + " reflection. You can pick up where you left off whenever you're ready.");
+                    }
                     return;
                 }
             }
         }
-        cardResumeSession.setVisibility(View.GONE);
-    }
-
-    private String getGreetingLabel() {
-        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        if (hour < 12) return "Your morning exhale";
-        if (hour < 17) return "Your afternoon exhale";
-        return "Your daily exhale";
-    }
-
-    private void showSosDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle("Support helplines")
-                .setMessage("If things feel overwhelming or you need to talk to someone right now, these external helplines are free and available 24/7:\n\n"
-                        + "• Tele-MANAS (Govt. of India): 14416 (toll-free)\n"
-                        + "• KIRAN Mental Health: 1800-599-0019 (toll-free)\n"
-                        + "• Vandrevala Foundation: +91 9999 666 555\n\n"
-                        + "Antara is a reflection companion, not an emergency service.")
-                .setPositiveButton("Call Tele-MANAS", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        Intent callIntent = new Intent(Intent.ACTION_DIAL);
-                        callIntent.setData(Uri.parse("tel:14416"));
-                        startActivity(callIntent);
-                    }
-                })
-                .setNegativeButton("Close", null)
-                .show();
+        if (cardResumeSession != null) {
+            cardResumeSession.setVisibility(View.GONE);
+        }
     }
 }

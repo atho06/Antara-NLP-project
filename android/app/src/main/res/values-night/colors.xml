@@ -1,38 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Antara wellbeing palette (dark): deep forest tones, same sage character. -->
 <resources>
-    <color name="primary">#8DB194</color>
-    <color name="primary_dark">#6F957A</color>
-    <color name="primary_light">#A9C6AE</color>
-    <color name="primary_soft">#27332B</color>
-    <color name="on_primary">#14211A</color>
+    <!-- Default Dark Theme Tokens (Deep Forest Night) -->
+    <color name="primary">#A3C9A8</color>
+    <color name="primary_dark">#86B38D</color>
+    <color name="primary_light">#C5DEC9</color>
+    <color name="primary_soft">#232F28</color>
+    <color name="on_primary">#14221A</color>
 
-    <color name="background">#141A16</color>
-    <color name="surface">#1C241F</color>
-    <color name="panel_sage">#243029</color>
-    <color name="panel_warm">#2A2A24</color>
-    <color name="input_bg">#18201B</color>
-    <color name="border">#2C3830</color>
-    <color name="border_strong">#3A483E</color>
-    <color name="ripple">#338DB194</color>
+    <color name="background">#121815</color>
+    <color name="surface">#1B241F</color>
+    <color name="panel_sage">#232F28</color>
+    <color name="panel_reminder">#223127</color>
+    <color name="input_bg">#18211B</color>
+    <color name="border">#29382F</color>
+    <color name="border_strong">#3A4D40</color>
+    <color name="ring_color">#3D5A47</color>
+    <color name="ripple">#33A3C9A8</color>
 
-    <color name="text_primary">#E6EEE7</color>
-    <color name="text_secondary">#A8B7AC</color>
-    <color name="text_muted">#7D8D82</color>
-    <color name="label">#9DB0A2</color>
+    <color name="text_primary">#EDF3EE</color>
+    <color name="text_secondary">#9CB0A3</color>
+    <color name="text_muted">#697A70</color>
+    <color name="label">#9CB0A3</color>
 
-    <color name="success">#8DB194</color>
-    <color name="warning">#D2B07C</color>
-    <color name="error">#E0907F</color>
-    <color name="sos_red">#E0907F</color>
-    <color name="sos_soft">#3A2723</color>
-    <color name="sos_text">#F0B5A8</color>
-    <color name="crisis_bg">#2E2220</color>
-    <color name="crisis_stroke">#5A3A33</color>
-    <color name="crisis_text">#F3C4B9</color>
+    <!-- Status & Helplines -->
+    <color name="success">#A3C9A8</color>
+    <color name="warning">#E0BA84</color>
+    <color name="error">#E57373</color>
+    <color name="sos_red">#E57373</color>
+    <color name="sos_soft">#351F1F</color>
+    <color name="sos_text">#F8C8C4</color>
+    <color name="crisis_bg">#2A1D1C</color>
+    <color name="crisis_stroke">#5E3532</color>
+    <color name="crisis_text">#F8C8C4</color>
+    <color name="switch_thumb">#A3C9A8</color>
+    <color name="switch_track">#3A4D40</color>
 
-    <color name="bot_bubble">#1C241F</color>
-    <color name="bot_bubble_text">#E6EEE7</color>
-    <color name="user_bubble">#567A5F</color>
-    <color name="user_bubble_text">#FFFFFF</color>
+    <!-- Reflection bubble aliases -->
+    <color name="bot_bubble">#232F28</color>
+    <color name="bot_bubble_text">#EDF3EE</color>
+    <color name="user_bubble">#A3C9A8</color>
+    <color name="user_bubble_text">#14221A</color>
 </resources>

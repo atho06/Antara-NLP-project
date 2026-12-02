@@ -14,10 +14,12 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 
 import com.antara.app.data.AntaraDatabaseHelper;
+import com.antara.app.data.CloudConfig;
+import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.SessionManager;
+import com.antara.app.utils.EvaluatorDashboardHelper;
 import com.antara.app.utils.ThemeHelper;
 
 import java.util.Random;
@@ -27,18 +29,18 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView tvAvatar, tvName, tvEmail, tvPhone;
     private TextView tvContactName, tvContactPhone, tvContactEmail;
     private Button btnEditProfile, btnEditContact;
-    private TextView tvCurrentTheme;
-    private Button btnChangeTheme;
     private TextView tvCurrentCycle;
-    private Button btnChangeCycle;
-    private TextView btnVerifyEmail, btnVerifyPhone, btnVerifyContact;
-    private Button btnLogout;
+    private TextView btnLogout;
+    private TextView tvCloudSyncStatus;
+
+    private TextView badgeLight, badgeDark, badgePastel, badgeSystem;
 
     private SessionManager sessionManager;
     private AntaraDatabaseHelper dbHelper;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
 
@@ -61,118 +63,161 @@ public class SettingsActivity extends AppCompatActivity {
 
         btnEditProfile = findViewById(R.id.btn_edit_profile);
         btnEditContact = findViewById(R.id.btn_edit_contact);
+        tvCurrentCycle = findViewById(R.id.tv_current_cycle);
+        btnLogout = findViewById(R.id.btn_settings_logout);
+        tvCloudSyncStatus = findViewById(R.id.tv_cloud_sync_status);
 
-        tvCurrentTheme = findViewById(R.id.tv_current_theme);
-        btnChangeTheme = findViewById(R.id.btn_change_theme);
-        View rowTheme = findViewById(R.id.row_settings_theme);
+        badgeLight = findViewById(R.id.badge_theme_light);
+        badgeDark = findViewById(R.id.badge_theme_dark);
+        badgePastel = findViewById(R.id.badge_theme_pastel);
+        badgeSystem = findViewById(R.id.badge_theme_system);
 
-        int currentMode = ThemeHelper.getSavedTheme(this);
-        if (tvCurrentTheme != null) {
-            tvCurrentTheme.setText(ThemeHelper.getThemeName(currentMode));
+        setupAtmosphereSelector();
+        setupBottomNav();
+        updateCloudSyncStatusLabel();
+
+        View rowCycle = findViewById(R.id.row_settings_cycle);
+        if (rowCycle != null) {
+            rowCycle.setOnClickListener(v -> showCycleSelectionDialog());
         }
 
-        View.OnClickListener themeClickListener = new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showThemeSelectionDialog();
-            }
-        };
-
-        if (btnChangeTheme != null) btnChangeTheme.setOnClickListener(themeClickListener);
-        if (rowTheme != null) rowTheme.setOnClickListener(themeClickListener);
-
-        tvCurrentCycle = findViewById(R.id.tv_current_cycle);
-        btnChangeCycle = findViewById(R.id.btn_change_cycle);
-        View rowCycle = findViewById(R.id.row_settings_cycle);
-
-        View.OnClickListener cycleClickListener = new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showCycleSelectionDialog();
-            }
-        };
-
-        if (btnChangeCycle != null) btnChangeCycle.setOnClickListener(cycleClickListener);
-        if (rowCycle != null) rowCycle.setOnClickListener(cycleClickListener);
-
-        btnVerifyEmail = findViewById(R.id.btn_verify_email);
-        btnVerifyPhone = findViewById(R.id.btn_verify_phone);
-        btnVerifyContact = findViewById(R.id.btn_verify_contact);
-        btnLogout = findViewById(R.id.btn_settings_logout);
+        View rowCloudSync = findViewById(R.id.row_cloud_sync);
+        if (rowCloudSync != null) {
+            rowCloudSync.setOnClickListener(v -> showCloudSyncDialog());
+        }
 
         TextView tvSettingsVersion = findViewById(R.id.tv_settings_version);
         if (tvSettingsVersion != null) {
-            tvSettingsVersion.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    com.antara.app.utils.EvaluatorDashboardHelper.onVersionTapped(SettingsActivity.this, dbHelper);
-                }
-            });
+            tvSettingsVersion.setOnClickListener(v -> EvaluatorDashboardHelper.onVersionTapped(SettingsActivity.this, dbHelper));
         }
 
         loadProfileData();
 
-        // 1. Edit personal details with local confirmation code
-        btnEditProfile.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                promptEmailVerificationForAction("personal details", new Runnable() {
-                    @Override
-                    public void run() {
-                        showEditProfileDialog();
-                    }
-                });
-            }
-        });
+        btnEditProfile.setOnClickListener(v -> promptEmailVerificationForAction("personal details", this::showEditProfileDialog));
+        btnEditContact.setOnClickListener(v -> promptEmailVerificationForAction("support contact", this::showEditEmergencyContactDialog));
 
-        // 2. Edit support contact with local confirmation code
-        btnEditContact.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                promptEmailVerificationForAction("support contact", new Runnable() {
-                    @Override
-                    public void run() {
-                        showEditEmergencyContactDialog();
-                    }
-                });
-            }
-        });
-
-        // Local verification checks
-        btnVerifyEmail.setOnClickListener(v -> showOtpDialog("Email", AntaraDatabaseHelper.COL_USER_EMAIL_VERIFIED, btnVerifyEmail));
-        btnVerifyPhone.setOnClickListener(v -> showOtpDialog("Phone", AntaraDatabaseHelper.COL_USER_PHONE_VERIFIED, btnVerifyPhone));
-        btnVerifyContact.setOnClickListener(v -> showOtpDialog("Support contact", AntaraDatabaseHelper.COL_USER_CONTACT_VERIFIED, btnVerifyContact));
-
-        // 3. Navigation to Feedback and About
         View rowFeedback = findViewById(R.id.row_settings_feedback);
         View rowAbout = findViewById(R.id.row_settings_about);
 
         if (rowFeedback != null) {
-            rowFeedback.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    startActivity(new Intent(SettingsActivity.this, FeedbackActivity.class));
-                }
-            });
+            rowFeedback.setOnClickListener(v -> startActivity(new Intent(SettingsActivity.this, FeedbackActivity.class)));
         }
-
         if (rowAbout != null) {
-            rowAbout.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    startActivity(new Intent(SettingsActivity.this, AboutActivity.class));
-                }
-            });
+            rowAbout.setOnClickListener(v -> startActivity(new Intent(SettingsActivity.this, AboutActivity.class)));
         }
 
-        // Sign out
-        btnLogout.setOnClickListener(v -> {
-            sessionManager.logout();
-            Intent intent = new Intent(SettingsActivity.this, LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
-        });
+        if (btnLogout != null) {
+            btnLogout.setOnClickListener(v -> {
+                sessionManager.logout();
+                Intent intent = new Intent(SettingsActivity.this, LoginActivity.class);
+                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
+                finish();
+            });
+        }
+    }
+
+    private void setupAtmosphereSelector() {
+        View rowLight = findViewById(R.id.row_theme_light);
+        View rowDark = findViewById(R.id.row_theme_dark);
+        View rowPastel = findViewById(R.id.row_theme_pastel);
+        View rowSystem = findViewById(R.id.row_theme_system);
+
+        if (rowLight != null) rowLight.setOnClickListener(v -> selectAtmosphere(ThemeHelper.THEME_LIGHT));
+        if (rowDark != null) rowDark.setOnClickListener(v -> selectAtmosphere(ThemeHelper.THEME_DARK));
+        if (rowPastel != null) rowPastel.setOnClickListener(v -> selectAtmosphere(ThemeHelper.THEME_SOFT_PASTEL));
+        if (rowSystem != null) rowSystem.setOnClickListener(v -> selectAtmosphere(ThemeHelper.THEME_SYSTEM));
+
+        updateThemeBadges();
+    }
+
+    private void selectAtmosphere(int mode) {
+        if (ThemeHelper.getSavedTheme(this) == mode) return;
+        ThemeHelper.setTheme(this, mode);
+        updateThemeBadges();
+        recreate();
+    }
+
+    private void updateThemeBadges() {
+        int current = ThemeHelper.getSavedTheme(this);
+        if (badgeLight != null) badgeLight.setVisibility(current == ThemeHelper.THEME_LIGHT ? View.VISIBLE : View.GONE);
+        if (badgeDark != null) badgeDark.setVisibility(current == ThemeHelper.THEME_DARK ? View.VISIBLE : View.GONE);
+        if (badgePastel != null) badgePastel.setVisibility(current == ThemeHelper.THEME_SOFT_PASTEL ? View.VISIBLE : View.GONE);
+        if (badgeSystem != null) badgeSystem.setVisibility(current == ThemeHelper.THEME_SYSTEM ? View.VISIBLE : View.GONE);
+    }
+
+    private void setupBottomNav() {
+        View navHome = findViewById(R.id.nav_home);
+        View navAnalytics = findViewById(R.id.nav_analytics);
+        View navHistory = findViewById(R.id.nav_history);
+
+        if (navHome != null) {
+            navHome.setOnClickListener(v -> {
+                Intent i = new Intent(SettingsActivity.this, MainActivity.class);
+                i.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(i);
+                finish();
+            });
+        }
+        if (navAnalytics != null) {
+            navAnalytics.setOnClickListener(v -> {
+                startActivity(new Intent(SettingsActivity.this, AnalyticsActivity.class));
+                finish();
+            });
+        }
+        if (navHistory != null) {
+            navHistory.setOnClickListener(v -> {
+                startActivity(new Intent(SettingsActivity.this, HistoryActivity.class));
+                finish();
+            });
+        }
+    }
+
+    private void updateCloudSyncStatusLabel() {
+        if (tvCloudSyncStatus == null) return;
+        if (CloudConfig.isConfigured(this)) {
+            tvCloudSyncStatus.setText("Cloud sync connected · Local SQLite active");
+        } else {
+            tvCloudSyncStatus.setText("Local SQLite active · Tap to configure optional cloud sync");
+        }
+    }
+
+    private void showCloudSyncDialog() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int pad = dpToPx(20);
+        layout.setPadding(pad, dpToPx(8), pad, 0);
+
+        final EditText etUrl = new EditText(this);
+        etUrl.setHint("Supabase Project URL (https://xxx.supabase.co)");
+        etUrl.setText(CloudConfig.getSupabaseUrl(this));
+        etUrl.setSingleLine(true);
+        layout.addView(etUrl);
+
+        final EditText etKey = new EditText(this);
+        etKey.setHint("Supabase Anon Key");
+        etKey.setText(CloudConfig.getSupabaseKey(this));
+        etKey.setSingleLine(true);
+        layout.addView(etKey);
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle("Cloud backup (optional)")
+                .setMessage("Antara always saves everything in your local SQLite database. Add your Supabase project URL and Anon Key to also sync across phones.")
+                .setView(layout)
+                .setPositiveButton("Save & sync now", (dialog, which) -> {
+                    String url = etUrl.getText().toString().trim();
+                    String key = etKey.getText().toString().trim();
+                    CloudConfig.saveConfig(SettingsActivity.this, url, key);
+                    updateCloudSyncStatusLabel();
+                    if (CloudConfig.isConfigured(SettingsActivity.this)) {
+                        CloudSyncManager.syncUserNowAsync(SettingsActivity.this, sessionManager.getUserId(), (ok, msg) ->
+                                Toast.makeText(SettingsActivity.this, msg, Toast.LENGTH_SHORT).show());
+                    } else {
+                        Toast.makeText(SettingsActivity.this, "Cloud sync cleared. Using local SQLite only.", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null);
+        builder.show();
     }
 
     private void loadProfileData() {
@@ -181,21 +226,21 @@ public class SettingsActivity extends AppCompatActivity {
 
         if (profile != null) {
             tvName.setText(profile.fullName);
-            tvEmail.setText(profile.email);
-            tvPhone.setText(!profile.phone.isEmpty() ? profile.phone : "No phone number added");
+            tvEmail.setText(!profile.email.isEmpty() ? profile.email + " • Saved on this device" : "Personal details stay on this device");
+            if (tvPhone != null) {
+                tvPhone.setText(!profile.phone.isEmpty() ? profile.phone : "No phone number added");
+            }
 
-            if (!profile.fullName.isEmpty()) {
+            if (!profile.fullName.isEmpty() && tvAvatar != null) {
                 tvAvatar.setText(String.valueOf(profile.fullName.charAt(0)).toUpperCase());
             }
 
             if (!profile.trustedContactName.isEmpty()) {
-                tvContactName.setText("Name: " + profile.trustedContactName);
-                tvContactPhone.setText(!profile.trustedContactPhone.isEmpty() ? "Phone: " + profile.trustedContactPhone : "Phone: Not specified");
-                tvContactEmail.setText(!profile.trustedContactEmail.isEmpty() ? "Email: " + profile.trustedContactEmail : "Email: Not specified");
+                tvContactName.setText(profile.trustedContactName + (!profile.trustedContactPhone.isEmpty() ? " • " + profile.trustedContactPhone : ""));
+                btnEditContact.setText("Edit support contact");
             } else {
-                tvContactName.setText("Name: Not added yet");
-                tvContactPhone.setText("Phone: Not added");
-                tvContactEmail.setText("Email: Not added");
+                tvContactName.setText("No support contact added");
+                btnEditContact.setText("Add support contact");
             }
 
             if (tvCurrentCycle != null) {
@@ -206,15 +251,15 @@ public class SettingsActivity extends AppCompatActivity {
 
     private String formatCyclePhase(String phaseKey) {
         if (phaseKey == null || phaseKey.equals("not_tracking") || phaseKey.isEmpty()) {
-            return "Not tracking";
+            return "Not tracking • Optional";
         } else if (phaseKey.equals("menstrual_period")) {
-            return "Menstrual phase (rest and care)";
+            return "Menstrual phase • Rest and care";
         } else if (phaseKey.equals("follicular")) {
-            return "Follicular phase (rising energy)";
+            return "Follicular phase • Rising energy";
         } else if (phaseKey.equals("ovulation")) {
-            return "Ovulation phase (steady energy)";
+            return "Ovulation phase • Steady energy";
         } else if (phaseKey.equals("luteal_pms")) {
-            return "Luteal / PMS phase (extra gentleness)";
+            return "Luteal / PMS phase • Extra gentleness";
         }
         return phaseKey.replace('_', ' ');
     }
@@ -239,16 +284,13 @@ public class SettingsActivity extends AppCompatActivity {
                 .setMessage("Enter the local confirmation code below to update your " + actionTarget
                         + ". This is an offline demo check (no email is sent to " + userEmail + ").\n\nCode: " + generatedOtp)
                 .setView(container)
-                .setPositiveButton("Continue", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        String entered = input.getText().toString().trim();
-                        if (entered.equals(generatedOtp)) {
-                            Toast.makeText(SettingsActivity.this, "Code confirmed.", Toast.LENGTH_SHORT).show();
-                            onVerifiedSuccess.run();
-                        } else {
-                            Toast.makeText(SettingsActivity.this, "That code didn't match. Please try again.", Toast.LENGTH_SHORT).show();
-                        }
+                .setPositiveButton("Continue", (dialog, which) -> {
+                    String entered = input.getText().toString().trim();
+                    if (entered.equals(generatedOtp)) {
+                        Toast.makeText(SettingsActivity.this, "Code confirmed.", Toast.LENGTH_SHORT).show();
+                        onVerifiedSuccess.run();
+                    } else {
+                        Toast.makeText(SettingsActivity.this, "That code didn't match. Please try again.", Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNegativeButton("Cancel", null)
@@ -286,26 +328,22 @@ public class SettingsActivity extends AppCompatActivity {
         layout.addView(etPhone);
 
         builder.setView(layout);
+        builder.setPositiveButton("Save changes", (dialog, which) -> {
+            String newName = etName.getText().toString().trim();
+            String newEmail = etEmail.getText().toString().trim();
+            String newPhone = etPhone.getText().toString().trim();
 
-        builder.setPositiveButton("Save changes", new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                String newName = etName.getText().toString().trim();
-                String newEmail = etEmail.getText().toString().trim();
-                String newPhone = etPhone.getText().toString().trim();
-
-                if (newName.isEmpty() || newEmail.isEmpty()) {
-                    Toast.makeText(SettingsActivity.this, "Name and email are required.", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-
-                dbHelper.updateUserProfile(userId, newName, newEmail, newPhone);
-                sessionManager.updateUserInfo(newName, newEmail);
-                loadProfileData();
-                Toast.makeText(SettingsActivity.this, "Personal details updated.", Toast.LENGTH_SHORT).show();
+            if (newName.isEmpty() || newEmail.isEmpty()) {
+                Toast.makeText(SettingsActivity.this, "Name and email are required.", Toast.LENGTH_SHORT).show();
+                return;
             }
-        });
 
+            dbHelper.updateUserProfile(userId, newName, newEmail, newPhone);
+            sessionManager.updateUserInfo(newName, newEmail);
+            CloudSyncManager.syncUserNowAsync(SettingsActivity.this, userId, null);
+            loadProfileData();
+            Toast.makeText(SettingsActivity.this, "Personal details updated.", Toast.LENGTH_SHORT).show();
+        });
         builder.setNegativeButton("Cancel", null);
         builder.show();
     }
@@ -334,108 +372,30 @@ public class SettingsActivity extends AppCompatActivity {
         layout.addView(etPhone);
 
         final EditText etEmail = new EditText(this);
-        etEmail.setHint("Contact email (e.g. contact@example.com)");
+        etEmail.setHint("Contact email (optional)");
         etEmail.setText(profile != null ? profile.trustedContactEmail : "");
         etEmail.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         layout.addView(etEmail);
 
         builder.setView(layout);
+        builder.setPositiveButton("Save contact", (dialog, which) -> {
+            String newName = etName.getText().toString().trim();
+            String newPhone = etPhone.getText().toString().trim();
+            String newEmail = etEmail.getText().toString().trim();
 
-        builder.setPositiveButton("Save contact", new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                String newName = etName.getText().toString().trim();
-                String newPhone = etPhone.getText().toString().trim();
-                String newEmail = etEmail.getText().toString().trim();
-
-                if (newPhone.isEmpty() && newName.isEmpty()) {
-                    Toast.makeText(SettingsActivity.this, "Please enter at least a name or phone number.", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-
-                if (newName.isEmpty()) newName = "Trusted contact";
-
-                dbHelper.updateEmergencyContact(userId, newName, newPhone, newEmail);
-                loadProfileData();
-                Toast.makeText(SettingsActivity.this, "Support contact updated.", Toast.LENGTH_SHORT).show();
+            if (newPhone.isEmpty() && newName.isEmpty()) {
+                Toast.makeText(SettingsActivity.this, "Please enter at least a name or phone number.", Toast.LENGTH_SHORT).show();
+                return;
             }
-        });
+            if (newName.isEmpty()) newName = "Trusted contact";
 
+            dbHelper.updateEmergencyContact(userId, newName, newPhone, newEmail);
+            CloudSyncManager.syncUserNowAsync(SettingsActivity.this, userId, null);
+            loadProfileData();
+            Toast.makeText(SettingsActivity.this, "Support contact updated.", Toast.LENGTH_SHORT).show();
+        });
         builder.setNegativeButton("Cancel", null);
         builder.show();
-    }
-
-    private void showOtpDialog(String target, String dbField, TextView badgeView) {
-        String generatedOtp = String.valueOf(100000 + new Random().nextInt(900000));
-
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = dpToPx(20);
-        container.setPadding(pad, dpToPx(8), pad, 0);
-
-        final EditText input = new EditText(this);
-        input.setHint("Enter 6-digit code");
-        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        input.setSingleLine(true);
-        container.addView(input);
-
-        new AlertDialog.Builder(this)
-                .setTitle("Verify " + target.toLowerCase())
-                .setMessage("Enter this local demo code to mark your " + target.toLowerCase()
-                        + " as verified on this device. No email or SMS is sent.\n\nCode: " + generatedOtp)
-                .setView(container)
-                .setPositiveButton("Verify", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        String entered = input.getText().toString().trim();
-                        if (entered.equals(generatedOtp)) {
-                            dbHelper.setVerification(sessionManager.getUserId(), dbField, true);
-                            badgeView.setText("Verified");
-                            badgeView.setTextColor(ContextCompat.getColor(SettingsActivity.this, R.color.success));
-                            badgeView.setEnabled(false);
-                            Toast.makeText(SettingsActivity.this, target + " marked as verified.", Toast.LENGTH_SHORT).show();
-                        } else {
-                            Toast.makeText(SettingsActivity.this, "That code didn't match.", Toast.LENGTH_SHORT).show();
-                        }
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private void showThemeSelectionDialog() {
-        final String[] themeOptions = new String[]{
-                ThemeHelper.getThemeName(ThemeHelper.THEME_LIGHT),
-                ThemeHelper.getThemeName(ThemeHelper.THEME_DARK),
-                ThemeHelper.getThemeName(ThemeHelper.THEME_SYSTEM),
-                ThemeHelper.getThemeName(ThemeHelper.THEME_AMBER),
-                ThemeHelper.getThemeName(ThemeHelper.THEME_MINT)
-        };
-
-        int current = ThemeHelper.getSavedTheme(this);
-        if (current < 0 || current >= themeOptions.length) current = ThemeHelper.THEME_SYSTEM;
-        final int[] selected = new int[]{current};
-
-        new AlertDialog.Builder(this)
-                .setTitle("Choose app theme")
-                .setSingleChoiceItems(themeOptions, current, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        selected[0] = which;
-                    }
-                })
-                .setPositiveButton("Apply", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        ThemeHelper.setTheme(SettingsActivity.this, selected[0]);
-                        if (tvCurrentTheme != null) {
-                            tvCurrentTheme.setText(ThemeHelper.getThemeName(selected[0]));
-                        }
-                        Toast.makeText(SettingsActivity.this, "Theme updated.", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
     }
 
     private void showCycleSelectionDialog() {
@@ -471,22 +431,15 @@ public class SettingsActivity extends AppCompatActivity {
 
         new AlertDialog.Builder(this)
                 .setTitle("Current cycle phase")
-                .setSingleChoiceItems(cycleLabels, currentIdx, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        selected[0] = which;
+                .setSingleChoiceItems(cycleLabels, currentIdx, (dialog, which) -> selected[0] = which)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    String chosenKey = cycleKeys[selected[0]];
+                    dbHelper.updateMenstrualPhase(userId, chosenKey);
+                    CloudSyncManager.syncUserNowAsync(SettingsActivity.this, userId, null);
+                    if (tvCurrentCycle != null) {
+                        tvCurrentCycle.setText(formatCyclePhase(chosenKey));
                     }
-                })
-                .setPositiveButton("Save", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        String chosenKey = cycleKeys[selected[0]];
-                        dbHelper.updateMenstrualPhase(userId, chosenKey);
-                        if (tvCurrentCycle != null) {
-                            tvCurrentCycle.setText(formatCyclePhase(chosenKey));
-                        }
-                        Toast.makeText(SettingsActivity.this, "Cycle phase updated.", Toast.LENGTH_SHORT).show();
-                    }
+                    Toast.makeText(SettingsActivity.this, "Cycle phase updated.", Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("Cancel", null)
                 .show();

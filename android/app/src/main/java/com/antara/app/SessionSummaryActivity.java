@@ -8,15 +8,18 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.antara.app.utils.ThemeHelper;
+
 import java.util.Locale;
 
 public class SessionSummaryActivity extends AppCompatActivity {
 
     private TextView tvDuration, tvAnswers, tvEmotion, tvSummaryText;
-    private Button btnHome;
+    private Button btnHome, btnJournal;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_summary);
 
@@ -25,24 +28,28 @@ public class SessionSummaryActivity extends AppCompatActivity {
         tvEmotion = findViewById(R.id.tv_sum_emotion);
         tvSummaryText = findViewById(R.id.tv_sum_text);
         btnHome = findViewById(R.id.btn_sum_home);
+        btnJournal = findViewById(R.id.btn_sum_journal);
 
         int duration = getIntent().getIntExtra("duration_minutes", 5);
-        int answers = getIntent().getIntExtra("reflections_count", 3);
+        int answers = getIntent().getIntExtra("reflections_count", 1);
         String emotion = getIntent().getStringExtra("dominant_emotion");
         if (emotion == null) emotion = "calm_grounded";
         String summary = getIntent().getStringExtra("summary_text");
-        if (summary == null) summary = "Thank you for taking this quiet moment for yourself.";
+        if (summary == null || summary.trim().isEmpty()) {
+            summary = "Today, you took a quiet moment to check in. Your words felt calm and grounded. Thank you for showing up, just as you are.";
+        }
 
         tvDuration.setText(duration + " min");
-        tvAnswers.setText(answers == 1 ? "1 reflection" : answers + " reflections");
+        tvAnswers.setText(String.valueOf(Math.max(1, answers)));
+
         String rawEmotion = emotion.toLowerCase(Locale.ROOT);
         String displayEmotion;
         if (rawEmotion.contains("joy") || rawEmotion.contains("humor") || rawEmotion.contains("laugh")) {
-            displayEmotion = "Joyful and uplifted";
-        } else if (rawEmotion.contains("sad") || rawEmotion.contains("low")) {
-            displayEmotion = "Gently reflective";
-        } else if (rawEmotion.contains("stress") || rawEmotion.contains("anxi")) {
-            displayEmotion = "Working through stress";
+            displayEmotion = "Joy and lightness";
+        } else if (rawEmotion.contains("sad") || rawEmotion.contains("low") || rawEmotion.contains("tender")) {
+            displayEmotion = "Tender or low";
+        } else if (rawEmotion.contains("stress") || rawEmotion.contains("anxi") || rawEmotion.contains("overwhelm")) {
+            displayEmotion = "Stress & overwhelm";
         } else if (rawEmotion.contains("anger") || rawEmotion.contains("frustrat")) {
             displayEmotion = "Releasing tension";
         } else {
@@ -60,5 +67,16 @@ public class SessionSummaryActivity extends AppCompatActivity {
                 finish();
             }
         });
+
+        if (btnJournal != null) {
+            btnJournal.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Intent intent = new Intent(SessionSummaryActivity.this, HistoryActivity.class);
+                    startActivity(intent);
+                    finish();
+                }
+            });
+        }
     }
 }

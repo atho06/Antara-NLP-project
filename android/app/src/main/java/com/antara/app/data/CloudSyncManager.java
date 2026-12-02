@@ -1,0 +1,344 @@
+package com.antara.app.data;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+
+import com.antara.app.models.ChatMessage;
+import com.antara.app.models.SessionRecord;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Pure Java HTTP sync manager for Supabase REST API.
+ * Works alongside local SQLite (AntaraDatabaseHelper) so the app always works offline
+ * and automatically syncs user profiles, streaks, sessions, and full chat transcripts
+ * to the cloud when configured and online.
+ */
+public class CloudSyncManager {
+
+    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+
+    public interface AuthCallback {
+        void onComplete(long localUserId, boolean syncedFromCloud, String message);
+    }
+
+    public interface SyncCallback {
+        void onComplete(boolean success, String message);
+    }
+
+    public static void registerUserAsync(final Context context,
+                                         final long localUserId,
+                                         final String name,
+                                         final String email,
+                                         final String passwordHash,
+                                         final String phone,
+                                         final String contactName,
+                                         final String contactPhone,
+                                         final String contactEmail) {
+        if (!CloudConfig.isConfigured(context)) return;
+
+        final Context appCtx = context.getApplicationContext();
+        EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    JSONObject body = new JSONObject();
+                    body.put("email", email.trim().toLowerCase(Locale.ROOT));
+                    body.put("password_hash", passwordHash);
+                    body.put("full_name", name != null ? name : "Friend");
+                    body.put("phone", phone != null ? phone : "");
+                    body.put("trusted_contact_name", contactName != null ? contactName : "");
+                    body.put("trusted_contact_phone", contactPhone != null ? contactPhone : "");
+                    body.put("trusted_contact_email", contactEmail != null ? contactEmail : "");
+                    body.put("menstrual_phase", "not_tracking");
+                    body.put("streak_count", 0);
+                    body.put("last_streak_date", "");
+
+                    httpRequest(appCtx, "POST", "/rest/v1/antara_users", body.toString(), "resolution=merge-duplicates");
+                } catch (Exception ignored) {
+                }
+            }
+        });
+    }
+
+    public static void loginAndSyncAsync(final Context context,
+                                         final String email,
+                                         final String password,
+                                         final AuthCallback callback) {
+        final Context appCtx = context.getApplicationContext();
+        final AntaraDatabaseHelper dbHelper = new AntaraDatabaseHelper(appCtx);
+        final String normEmail = email.trim().toLowerCase(Locale.ROOT);
+        final String passwordHash = AntaraDatabaseHelper.hashPassword(password);
+
+        EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                long localId = dbHelper.authenticateUser(normEmail, password);
+                boolean syncedFromCloud = false;
+
+                if (CloudConfig.isConfigured(appCtx)) {
+                    try {
+                        String query = "/rest/v1/antara_users?email=eq."
+                                + URLEncoder.encode(normEmail, "UTF-8")
+                                + "&password_hash=eq."
+                                + URLEncoder.encode(passwordHash, "UTF-8")
+                                + "&select=*";
+                        String resp = httpRequest(appCtx, "GET", query, null, null);
+                        if (resp != null && resp.startsWith("[")) {
+                            JSONArray arr = new JSONArray(resp);
+                            if (arr.length() > 0) {
+                                JSONObject u = arr.getJSONObject(0);
+                                localId = dbHelper.upsertCloudUser(
+                                        u.optString("full_name", "Friend"),
+                                        normEmail,
+                                        passwordHash,
+                                        u.optString("phone", ""),
+                                        u.optString("trusted_contact_name", ""),
+                                        u.optString("trusted_contact_phone", ""),
+                                        u.optString("trusted_contact_email", ""),
+                                        u.optString("menstrual_phase", "not_tracking"),
+                                        u.optInt("streak_count", 0),
+                                        u.optString("last_streak_date", "")
+                                );
+                                if (localId != -1) {
+                                    pullSessionsFromCloud(appCtx, dbHelper, localId, normEmail);
+                                    pushPendingSessionsInternal(appCtx, dbHelper, localId, normEmail);
+                                    syncedFromCloud = true;
+                                }
+                            } else if (localId != -1) {
+                                // User exists locally on this phone but not yet in cloud -> push them up
+                                pushUserAndSessionsInternal(appCtx, dbHelper, localId);
+                                syncedFromCloud = true;
+                            }
+                        }
+                    } catch (Exception ignored) {
+                        // Offline or network error: localId still works offline
+                    }
+                }
+
+                final long finalId = localId;
+                final boolean finalSynced = syncedFromCloud;
+                MAIN_HANDLER.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (callback != null) {
+                            callback.onComplete(finalId, finalSynced, finalSynced ? "Synced with cloud" : "Local");
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    public static void syncUserNowAsync(final Context context, final long userId, final SyncCallback callback) {
+        final Context appCtx = context.getApplicationContext();
+        EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                boolean ok = false;
+                String msg = "Cloud sync not configured";
+                if (CloudConfig.isConfigured(appCtx) && userId > 0) {
+                    AntaraDatabaseHelper dbHelper = new AntaraDatabaseHelper(appCtx);
+                    ok = pushUserAndSessionsInternal(appCtx, dbHelper, userId);
+                    msg = ok ? "All reflections synced to cloud" : "Could not reach cloud (saved locally)";
+                }
+                final boolean finalOk = ok;
+                final String finalMsg = msg;
+                MAIN_HANDLER.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (callback != null) callback.onComplete(finalOk, finalMsg);
+                    }
+                });
+            }
+        });
+    }
+
+    private static boolean pushUserAndSessionsInternal(Context ctx, AntaraDatabaseHelper dbHelper, long userId) {
+        try {
+            AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
+            if (profile == null || profile.email.isEmpty()) return false;
+
+            JSONObject userBody = new JSONObject();
+            userBody.put("email", profile.email.trim().toLowerCase(Locale.ROOT));
+            userBody.put("password_hash", dbHelper.getPasswordHashByUserId(userId));
+            userBody.put("full_name", profile.fullName);
+            userBody.put("phone", profile.phone);
+            userBody.put("trusted_contact_name", profile.trustedContactName);
+            userBody.put("trusted_contact_phone", profile.trustedContactPhone);
+            userBody.put("trusted_contact_email", profile.trustedContactEmail);
+            userBody.put("menstrual_phase", profile.menstrualPhase);
+            userBody.put("streak_count", profile.streakCount);
+            userBody.put("last_streak_date", dbHelper.getLastStreakDate(userId));
+
+            String uResp = httpRequest(ctx, "POST", "/rest/v1/antara_users?on_conflict=email",
+                    userBody.toString(), "resolution=merge-duplicates");
+            if (uResp == null) return false;
+
+            pushPendingSessionsInternal(ctx, dbHelper, userId, profile.email.trim().toLowerCase(Locale.ROOT));
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static void pushPendingSessionsInternal(Context ctx, AntaraDatabaseHelper dbHelper, long userId, String email) {
+        List<SessionRecord> unsynced = dbHelper.getUnsyncedSessions(userId);
+        for (SessionRecord s : unsynced) {
+            try {
+                String remoteId = UUID.randomUUID().toString();
+                JSONObject sBody = new JSONObject();
+                sBody.put("remote_id", remoteId);
+                sBody.put("user_email", email);
+                sBody.put("duration_minutes", s.getDurationMinutes());
+                sBody.put("category", s.getCategory());
+                sBody.put("dominant_emotion", s.getDominantEmotion());
+                sBody.put("emotions_log", s.getEmotionsLog());
+                sBody.put("summary", s.getSummary());
+                sBody.put("exchanges_count", s.getExchangesCount());
+                sBody.put("completed_at", s.getCompletedAt());
+
+                String res = httpRequest(ctx, "POST", "/rest/v1/antara_sessions", sBody.toString(), "return=minimal");
+                if (res != null) {
+                    List<ChatMessage> msgs = dbHelper.getSessionMessages(s.getId());
+                    if (!msgs.isEmpty()) {
+                        JSONArray msgArr = new JSONArray();
+                        for (int i = 0; i < msgs.size(); i++) {
+                            ChatMessage m = msgs.get(i);
+                            JSONObject mObj = new JSONObject();
+                            mObj.put("session_remote_id", remoteId);
+                            mObj.put("user_email", email);
+                            mObj.put("message_order", i);
+                            mObj.put("sender", m.isUser() ? "user" : "bot");
+                            mObj.put("message_text", m.getText());
+                            mObj.put("emotion", m.getEmotion() != null ? m.getEmotion() : "");
+                            mObj.put("is_crisis", m.isCrisis());
+                            msgArr.put(mObj);
+                        }
+                        httpRequest(ctx, "POST", "/rest/v1/antara_session_messages", msgArr.toString(), "return=minimal");
+                    }
+                    dbHelper.markSessionSynced(s.getId(), remoteId);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private static void pullSessionsFromCloud(Context ctx, AntaraDatabaseHelper dbHelper, long localUserId, String email) {
+        try {
+            String query = "/rest/v1/antara_sessions?user_email=eq."
+                    + URLEncoder.encode(email, "UTF-8")
+                    + "&order=completed_at.asc&select=*";
+            String resp = httpRequest(ctx, "GET", query, null, null);
+            if (resp == null || !resp.startsWith("[")) return;
+
+            JSONArray arr = new JSONArray(resp);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject s = arr.getJSONObject(i);
+                String remoteId = s.optString("remote_id", "");
+                String completedAt = s.optString("completed_at", "");
+                if (dbHelper.hasSessionByRemoteIdOrTimestamp(localUserId, remoteId, completedAt)) {
+                    continue;
+                }
+
+                long newLocalSessId = dbHelper.insertCloudSession(
+                        localUserId,
+                        remoteId,
+                        s.optInt("duration_minutes", 5),
+                        s.optString("category", "daily_routine"),
+                        s.optString("dominant_emotion", "calm_grounded"),
+                        s.optString("summary", ""),
+                        s.optInt("exchanges_count", 0),
+                        completedAt,
+                        s.optString("emotions_log", "")
+                );
+
+                if (newLocalSessId != -1 && !remoteId.isEmpty()) {
+                    String msgQuery = "/rest/v1/antara_session_messages?session_remote_id=eq."
+                            + URLEncoder.encode(remoteId, "UTF-8")
+                            + "&order=message_order.asc&select=*";
+                    String msgResp = httpRequest(ctx, "GET", msgQuery, null, null);
+                    if (msgResp != null && msgResp.startsWith("[")) {
+                        JSONArray msgArr = new JSONArray(msgResp);
+                        List<ChatMessage> msgs = new ArrayList<>();
+                        for (int j = 0; j < msgArr.length(); j++) {
+                            JSONObject m = msgArr.getJSONObject(j);
+                            boolean isUser = "user".equalsIgnoreCase(m.optString("sender", "bot"));
+                            String text = m.optString("message_text", "");
+                            String em = m.optString("emotion", "");
+                            boolean isCrisis = m.optBoolean("is_crisis", false);
+                            msgs.add(new ChatMessage(text, isUser, em.isEmpty() ? null : em, isCrisis));
+                        }
+                        dbHelper.saveSessionMessages(newLocalSessId, localUserId, msgs);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static String httpRequest(Context ctx, String method, String pathAndQuery, String jsonBody, String preferHeader) {
+        HttpURLConnection conn = null;
+        try {
+            String baseUrl = CloudConfig.getSupabaseUrl(ctx);
+            String apiKey = CloudConfig.getSupabaseKey(ctx);
+            if (baseUrl.isEmpty() || apiKey.isEmpty()) return null;
+
+            URL url = new URL(baseUrl + pathAndQuery);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod(method);
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+            conn.setRequestProperty("apikey", apiKey);
+            conn.setRequestProperty("Authorization", "Bearer " + apiKey);
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            if (preferHeader != null) {
+                conn.setRequestProperty("Prefer", preferHeader);
+            }
+
+            if (jsonBody != null) {
+                conn.setDoOutput(true);
+                byte[] out = jsonBody.getBytes(StandardCharsets.UTF_8);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(out);
+                }
+            }
+
+            int code = conn.getResponseCode();
+            InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+            if (is == null) return (code >= 200 && code < 300) ? "" : null;
+
+            BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) {
+                sb.append(line);
+            }
+            br.close();
+
+            return (code >= 200 && code < 300) ? sb.toString() : null;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+}

@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.utils.EvaluatorDashboardHelper;
+import com.antara.app.utils.ThemeHelper;
 
 public class AboutActivity extends AppCompatActivity {
 
@@ -16,6 +17,7 @@ public class AboutActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_about);
 

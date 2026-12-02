@@ -1,47 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Antara wellbeing palette (light).
-    Warm off-white backgrounds, white cards, soft sage panels,
-    muted green actions, dark forest-green text, gray-green support text.
--->
 <resources>
-    <!-- Primary: muted green -->
-    <color name="primary">#567A5F</color>
-    <color name="primary_dark">#46664E</color>
-    <color name="primary_light">#8FAE95</color>
-    <color name="primary_soft">#E4EBDF</color>
+    <!-- Default / Light palette (Botanical Sage & Forest) -->
+    <color name="primary">#2D5A43</color>
+    <color name="primary_dark">#1F4030</color>
+    <color name="primary_light">#A3C9A8</color>
+    <color name="primary_soft">#EAEFE8</color>
     <color name="on_primary">#FFFFFF</color>
 
-    <!-- Surfaces -->
-    <color name="background">#F6F5EF</color>
+    <color name="background">#F8F9F5</color>
     <color name="surface">#FFFFFF</color>
-    <color name="panel_sage">#E6ECDF</color>
-    <color name="panel_warm">#EFEBE1</color>
-    <color name="input_bg">#FAFAF6</color>
-    <color name="border">#E5E7DE</color>
-    <color name="border_strong">#D3D9CC</color>
-    <color name="ripple">#1F567A5F</color>
+    <color name="panel_sage">#EAEFE8</color>
+    <color name="panel_reminder">#E3EDE4</color>
+    <color name="input_bg">#F0F4EF</color>
+    <color name="border">#E0E9E2</color>
+    <color name="border_strong">#CAD8CE</color>
+    <color name="ring_color">#A3C9A8</color>
+    <color name="ripple">#1F2D5A43</color>
 
-    <!-- Text -->
-    <color name="text_primary">#1F3A2B</color>
-    <color name="text_secondary">#66776B</color>
-    <color name="text_muted">#93A096</color>
-    <color name="label">#5E7062</color>
+    <color name="text_primary">#1E2B22</color>
+    <color name="text_secondary">#5F7065</color>
+    <color name="text_muted">#8E9E94</color>
+    <color name="label">#5F7065</color>
 
-    <!-- Restrained status accents -->
-    <color name="success">#567A5F</color>
+    <!-- Status & Helplines -->
+    <color name="success">#2D5A43</color>
     <color name="warning">#B8925A</color>
-    <color name="error">#B4584C</color>
-    <color name="sos_red">#B4584C</color>
-    <color name="sos_soft">#F4E4DF</color>
-    <color name="sos_text">#9A4B40</color>
-    <color name="crisis_bg">#FBF2EE</color>
-    <color name="crisis_stroke">#E6C3B9</color>
-    <color name="crisis_text">#7E3A30</color>
+    <color name="error">#C0392B</color>
+    <color name="sos_red">#C0392B</color>
+    <color name="sos_soft">#FCECEB</color>
+    <color name="sos_text">#8A241A</color>
+    <color name="crisis_bg">#FDF3F2</color>
+    <color name="crisis_stroke">#E8B4AF</color>
+    <color name="crisis_text">#8A241A</color>
+    <color name="switch_thumb">#2D5A43</color>
+    <color name="switch_track">#CAD8CE</color>
 
-    <!-- Reflection bubbles -->
-    <color name="bot_bubble">#FFFFFF</color>
-    <color name="bot_bubble_text">#1F3A2B</color>
-    <color name="user_bubble">#567A5F</color>
+    <!-- Specific Theme Tokens for Explicit Theme Overlays -->
+    <!-- Light Theme -->
+    <color name="theme_light_bg">#F8F9F5</color>
+    <color name="theme_light_surface">#FFFFFF</color>
+    <color name="theme_light_panel_sage">#EAEFE8</color>
+    <color name="theme_light_panel_reminder">#E3EDE4</color>
+    <color name="theme_light_primary">#2D5A43</color>
+    <color name="theme_light_on_primary">#FFFFFF</color>
+    <color name="theme_light_text_primary">#1E2B22</color>
+    <color name="theme_light_text_secondary">#5F7065</color>
+    <color name="theme_light_text_muted">#8E9E94</color>
+    <color name="theme_light_border">#E0E9E2</color>
+    <color name="theme_light_ring">#A3C9A8</color>
+    <color name="theme_light_input_bg">#F0F4EF</color>
+
+    <!-- Dark Theme -->
+    <color name="theme_dark_bg">#121815</color>
+    <color name="theme_dark_surface">#1B241F</color>
+    <color name="theme_dark_panel_sage">#232F28</color>
+    <color name="theme_dark_panel_reminder">#223127</color>
+    <color name="theme_dark_primary">#A3C9A8</color>
+    <color name="theme_dark_on_primary">#14221A</color>
+    <color name="theme_dark_text_primary">#EDF3EE</color>
+    <color name="theme_dark_text_secondary">#9CB0A3</color>
+    <color name="theme_dark_text_muted">#697A70</color>
+    <color name="theme_dark_border">#29382F</color>
+    <color name="theme_dark_ring">#3D5A47</color>
+    <color name="theme_dark_input_bg">#18211B</color>
+
+    <!-- Soft Pastel Theme -->
+    <color name="theme_pastel_bg">#EFF5EE</color>
+    <color name="theme_pastel_surface">#FFFFFF</color>
+    <color name="theme_pastel_panel_sage">#E0EBE2</color>
+    <color name="theme_pastel_panel_reminder">#DFEAE1</color>
+    <color name="theme_pastel_primary">#325D45</color>
+    <color name="theme_pastel_on_primary">#FFFFFF</color>
+    <color name="theme_pastel_text_primary">#1C2B22</color>
+    <color name="theme_pastel_text_secondary">#546659</color>
+    <color name="theme_pastel_text_muted">#8A9E90</color>
+    <color name="theme_pastel_border">#D7E4DA</color>
+    <color name="theme_pastel_ring">#A5C8AF</color>
+    <color name="theme_pastel_input_bg">#E6EFE8</color>
+
+    <!-- Reflection bubble aliases -->
+    <color name="bot_bubble">#EAEFE8</color>
+    <color name="bot_bubble_text">#1E2B22</color>
+    <color name="user_bubble">#2D5A43</color>
     <color name="user_bubble_text">#FFFFFF</color>
 </resources>

@@ -1,5 +1,6 @@
 package com.antara.app;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
@@ -12,6 +13,7 @@ import androidx.core.content.ContextCompat;
 import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.data.SessionManager;
 import com.antara.app.models.SessionRecord;
+import com.antara.app.utils.ThemeHelper;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -37,6 +39,7 @@ public class AnalyticsActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_analytics);
 
@@ -80,16 +83,46 @@ public class AnalyticsActivity extends AppCompatActivity {
             tvCycleInsightText.setText("Currently noted: " + formattedPhase
                     + ".\nEnergy and mood can naturally ebb and flow through different phases. Give yourself room for rest and a gentler pace when you need it.");
         } else {
-            tvCycleInsightText.setText("If you'd like, you can optionally note your cycle phase in Settings to tailor your reflection context.");
+            tvCycleInsightText.setText("Optionally add your cycle phase in Settings for more personal reflection prompts.");
         }
 
         btnFilterAll.setOnClickListener(v -> setFilter(0));
         btnFilterWeek.setOnClickListener(v -> setFilter(1));
         btnFilterToday.setOnClickListener(v -> setFilter(2));
 
-        btnBack.setOnClickListener(v -> finish());
+        if (btnBack != null) {
+            btnBack.setOnClickListener(v -> finish());
+        }
 
+        setupBottomNav();
         setFilter(0);
+    }
+
+    private void setupBottomNav() {
+        View navHome = findViewById(R.id.nav_home);
+        View navHistory = findViewById(R.id.nav_history);
+        View navSettings = findViewById(R.id.nav_settings);
+
+        if (navHome != null) {
+            navHome.setOnClickListener(v -> {
+                Intent i = new Intent(AnalyticsActivity.this, MainActivity.class);
+                i.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(i);
+                finish();
+            });
+        }
+        if (navHistory != null) {
+            navHistory.setOnClickListener(v -> {
+                startActivity(new Intent(AnalyticsActivity.this, HistoryActivity.class));
+                finish();
+            });
+        }
+        if (navSettings != null) {
+            navSettings.setOnClickListener(v -> {
+                startActivity(new Intent(AnalyticsActivity.this, SettingsActivity.class));
+                finish();
+            });
+        }
     }
 
     private void setFilter(int filter) {
@@ -110,7 +143,7 @@ public class AnalyticsActivity extends AppCompatActivity {
         for (SessionRecord r : allRecords) {
             if (filter == 0) {
                 filtered.add(r);
-            } else if (filter == 1) { // 7 days
+            } else if (filter == 1) {
                 try {
                     Date rDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).parse(r.getCompletedAt().substring(0, 10));
                     if (rDate != null && !rDate.before(weekAgo)) {
@@ -119,7 +152,7 @@ public class AnalyticsActivity extends AppCompatActivity {
                 } catch (Exception e) {
                     filtered.add(r);
                 }
-            } else if (filter == 2) { // today
+            } else if (filter == 2) {
                 if (r.getCompletedAt() != null && r.getCompletedAt().startsWith(todayStr)) {
                     filtered.add(r);
                 }
@@ -131,7 +164,7 @@ public class AnalyticsActivity extends AppCompatActivity {
 
     private void styleFilterChip(TextView chip, boolean selected) {
         chip.setBackgroundResource(selected ? R.drawable.bg_option_selected : R.drawable.bg_option_button);
-        chip.setTextColor(ContextCompat.getColor(this, selected ? R.color.primary_dark : R.color.text_secondary));
+        chip.setTextColor(ContextCompat.getColor(this, selected ? R.color.primary : R.color.text_secondary));
     }
 
     private void updateAnalyticsUI(List<SessionRecord> list) {

@@ -10,7 +10,9 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.antara.app.data.AntaraDatabaseHelper;
+import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.SessionManager;
+import com.antara.app.utils.ThemeHelper;
 
 public class RegisterActivity extends AppCompatActivity {
 
@@ -22,6 +24,7 @@ public class RegisterActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_register);
 
@@ -74,8 +77,12 @@ public class RegisterActivity extends AppCompatActivity {
 
         long userId = dbHelper.registerUser(name, email, password, phone, contactName, contactPhone, contactEmail);
         if (userId != -1) {
+            String passwordHash = AntaraDatabaseHelper.hashPassword(password);
+            CloudSyncManager.registerUserAsync(this, userId, name, email, passwordHash,
+                    phone, contactName, contactPhone, contactEmail);
+
             sessionManager.setLogin(userId, name, email);
-            Toast.makeText(this, "Account created on this device.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Account created and saved.", Toast.LENGTH_SHORT).show();
             Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);

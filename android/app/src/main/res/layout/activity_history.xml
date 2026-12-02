@@ -1,89 +1,230 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Screen 05 - Journal (Approved Framer UI Redesign) -->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background"
-    android:orientation="vertical"
-    android:paddingStart="@dimen/screen_margin"
-    android:paddingTop="@dimen/space_section"
-    android:paddingEnd="@dimen/screen_margin">
+    android:background="@color/background">
 
-    <!-- Top bar -->
+    <!-- Bottom navigation bar: Home, Insights, Journal (Active), Settings -->
     <LinearLayout
+        android:id="@+id/bottom_nav"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_height="64dp"
+        android:layout_alignParentBottom="true"
+        android:background="@color/surface"
+        android:elevation="4dp"
+        android:orientation="vertical">
 
-        <ImageButton
-            android:id="@+id/btn_history_back"
-            style="@style/Antara.IconButton"
-            android:contentDescription="@string/cd_back"
-            android:src="@drawable/ic_arrow_back" />
+        <View style="@style/Antara.Divider" />
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/nav_home"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito_semibold"
+                    android:text="Home"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/nav_analytics"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito_semibold"
+                    android:text="Insights"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/nav_history"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito_bold"
+                    android:text="Journal"
+                    android:textColor="@color/primary"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/nav_settings"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito_semibold"
+                    android:text="Settings"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- Header -->
-    <TextView
-        style="@style/Antara.Text.Display"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_section"
-        android:text="Past reflections" />
-
-    <TextView
-        style="@style/Antara.Text.Body"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_s"
-        android:text="A quiet archive of the thoughts and feelings you've saved on this device." />
-
-    <!-- Calm Empty State -->
+    <!-- Main Content -->
     <LinearLayout
-        android:id="@+id/layout_history_empty"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center"
+        android:layout_height="match_parent"
+        android:layout_above="@id/bottom_nav"
         android:orientation="vertical"
-        android:paddingStart="@dimen/space_m"
-        android:paddingEnd="@dimen/space_m"
-        android:paddingBottom="@dimen/space_xl"
-        android:visibility="gone">
+        android:paddingStart="@dimen/screen_margin"
+        android:paddingTop="@dimen/space_section"
+        android:paddingEnd="@dimen/screen_margin">
 
-        <View
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:background="@drawable/motif_ring" />
+        <!-- Top bar: offline tag -->
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <ImageButton
+                android:id="@+id/btn_history_back"
+                style="@style/Antara.IconButton"
+                android:layout_alignParentStart="true"
+                android:contentDescription="@string/cd_back"
+                android:src="@drawable/ic_arrow_back"
+                android:visibility="gone" />
+
+            <TextView
+                style="@style/Antara.Text.Caption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:text="Offline • Private"
+                android:textColor="@color/text_muted" />
+        </RelativeLayout>
+
+        <!-- Header -->
+        <TextView
+            style="@style/Antara.Text.Display"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Your reflections" />
 
         <TextView
-            android:id="@+id/tv_history_empty"
-            style="@style/Antara.Text.Subtitle"
-            android:layout_width="wrap_content"
+            style="@style/Antara.Text.Body"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_m"
-            android:gravity="center"
-            android:text="Your reflections will appear here" />
+            android:layout_marginTop="6dp"
+            android:text="A quiet archive. Only on this device." />
 
-        <TextView
-            style="@style/Antara.Text.Caption"
-            android:layout_width="wrap_content"
+        <!-- Filter pills -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_s"
+            android:layout_marginTop="18dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btn_journal_all"
+                    style="@style/Antara.Chip"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_option_selected"
+                    android:text="All reflections"
+                    android:textColor="@color/primary" />
+
+                <TextView
+                    android:id="@+id/btn_journal_calm"
+                    style="@style/Antara.Chip"
+                    android:layout_marginEnd="8dp"
+                    android:text="Calm"
+                    android:textColor="@color/text_secondary" />
+
+                <TextView
+                    android:id="@+id/btn_journal_reflective"
+                    style="@style/Antara.Chip"
+                    android:text="Reflective"
+                    android:textColor="@color/text_secondary" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <!-- Calm Empty State -->
+        <LinearLayout
+            android:id="@+id/layout_history_empty"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:gravity="center"
-            android:text="Start a reflection from Home whenever you feel ready. Everything stays on this device." />
+            android:orientation="vertical"
+            android:paddingStart="@dimen/space_m"
+            android:paddingEnd="@dimen/space_m"
+            android:paddingBottom="@dimen/space_xl"
+            android:visibility="gone">
+
+            <View
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/motif_ring" />
+
+            <TextView
+                android:id="@+id/tv_history_empty"
+                style="@style/Antara.Text.Subtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:gravity="center"
+                android:text="Your reflections will appear here" />
+
+            <TextView
+                style="@style/Antara.Text.Caption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:gravity="center"
+                android:text="Start a reflection from Home whenever you feel ready. Everything stays private." />
+        </LinearLayout>
+
+        <!-- History List -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_history"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="16dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingBottom="24dp"
+            android:scrollbars="none" />
 
     </LinearLayout>
-
-    <!-- History List -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rv_history"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="@dimen/space_section"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingBottom="@dimen/space_xl"
-        android:scrollbars="none" />
-
-</LinearLayout>
+</RelativeLayout>

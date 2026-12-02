@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Screen 03 - Session summary (Approved Framer UI Redesign) -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/Antara.Screen.Scroll"
     android:background="@color/background">
@@ -9,56 +10,70 @@
         android:gravity="center_horizontal"
         android:orientation="vertical">
 
+        <!-- Top row: offline tag -->
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                style="@style/Antara.Text.Caption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:text="Offline • Private"
+                android:textColor="@color/text_muted" />
+        </RelativeLayout>
+
+        <!-- Focus Ring Icon Motif -->
         <View
-            android:layout_width="72dp"
-            android:layout_height="72dp"
-            android:layout_marginTop="@dimen/space_m"
-            android:background="@drawable/motif_breath"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/motif_ring"
             android:importantForAccessibility="no" />
 
         <TextView
             style="@style/Antara.Text.Display"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_section"
+            android:layout_marginTop="16dp"
             android:gravity="center"
-            android:text="Thank you for showing up for yourself" />
+            android:text="You made space for\nyourself." />
 
         <TextView
             style="@style/Antara.Text.Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_s"
+            android:layout_marginTop="6dp"
             android:gravity="center"
-            android:text="Take a breath. There's no rush here." />
+            android:text="That's something worth noticing." />
 
-        <!-- Summary Card -->
+        <!-- Main Summary Card -->
         <LinearLayout
             style="@style/Antara.Card"
-            android:layout_marginTop="@dimen/space_section">
+            android:layout_marginTop="24dp">
 
             <TextView
                 style="@style/Antara.Text.Label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Session reflection" />
+                android:text="YOUR REFLECTION" />
 
             <TextView
                 android:id="@+id/tv_sum_emotion"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_group"
-                android:background="@drawable/bg_emotion_bubble"
-                android:fontFamily="@font/nunito_semibold"
+                android:layout_marginTop="10dp"
+                android:fontFamily="@font/nunito_bold"
                 android:text="Calm and grounded"
-                android:textColor="@color/primary_dark"
-                android:textSize="12sp" />
+                android:textColor="@color/primary"
+                android:textSize="20sp" />
 
+            <!-- Metrics row -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_m"
-                android:gravity="center_vertical"
+                android:layout_marginTop="16dp"
                 android:orientation="horizontal">
 
                 <LinearLayout
@@ -68,27 +83,21 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/tv_sum_duration"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/nunito_bold"
+                        android:text="5 min"
+                        android:textColor="@color/text_primary"
+                        android:textSize="24sp" />
+
+                    <TextView
                         style="@style/Antara.Text.Caption"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Time taken" />
-
-                    <TextView
-                        android:id="@+id/tv_sum_duration"
-                        style="@style/Antara.Text.Subtitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_xs"
-                        android:text="5 min" />
-
+                        android:layout_marginTop="2dp"
+                        android:text="Time for you" />
                 </LinearLayout>
-
-                <View
-                    android:layout_width="1dp"
-                    android:layout_height="32dp"
-                    android:layout_marginStart="@dimen/space_group"
-                    android:layout_marginEnd="@dimen/space_group"
-                    android:background="@color/border" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -97,65 +106,72 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/tv_sum_answers"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/nunito_bold"
+                        android:text="1"
+                        android:textColor="@color/text_primary"
+                        android:textSize="24sp" />
+
+                    <TextView
                         style="@style/Antara.Text.Caption"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Reflections" />
-
-                    <TextView
-                        android:id="@+id/tv_sum_answers"
-                        style="@style/Antara.Text.Subtitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_xs"
-                        android:text="3 reflections" />
-
+                        android:layout_marginTop="2dp"
+                        android:text="Reflection" />
                 </LinearLayout>
-
             </LinearLayout>
 
-            <View
-                style="@style/Antara.Divider"
-                android:layout_marginTop="@dimen/space_m"
-                android:layout_marginBottom="@dimen/space_m" />
-
+            <!-- Reflection summary text -->
             <TextView
                 android:id="@+id/tv_sum_text"
-                style="@style/Antara.Text.BodyStrong"
+                style="@style/Antara.Text.Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Thank you for taking this quiet moment to listen inward." />
-
+                android:layout_marginTop="16dp"
+                android:lineSpacingExtra="4dp"
+                android:text="Today, you took a quiet moment to check in. Your words felt calm and grounded. Thank you for showing up, just as you are." />
         </LinearLayout>
 
-        <!-- Gentle closing panel -->
+        <!-- Affirmation card -->
         <LinearLayout
             style="@style/Antara.Panel.Sage"
-            android:layout_marginTop="@dimen/space_section">
+            android:layout_marginTop="16dp">
 
             <TextView
-                style="@style/Antara.Text.BodyStrong"
+                style="@style/Antara.Text.Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Be gentle with yourself today. Even a few quiet minutes of reflection matter." />
-
+                android:lineSpacingExtra="4dp"
+                android:text="Be gentle with yourself today. Even a few quiet minutes matter." />
         </LinearLayout>
 
-        <!-- Primary action -->
+        <!-- Back to home button -->
         <Button
             android:id="@+id/btn_sum_home"
             style="@style/Antara.Button.Primary"
-            android:layout_marginTop="@dimen/space_section"
+            android:layout_marginTop="24dp"
             android:text="Back to home" />
 
+        <!-- View my journal button -->
+        <Button
+            android:id="@+id/btn_sum_journal"
+            style="@style/Antara.Button.Pill.Soft"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/control_height"
+            android:layout_marginTop="12dp"
+            android:text="View my journal" />
+
+        <!-- Footer -->
         <TextView
             style="@style/Antara.Text.Caption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_group"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="24dp"
             android:gravity="center"
-            android:text="This reflection is saved on this device." />
+            android:text="Saved on this device. Yours alone." />
 
     </LinearLayout>
-
 </ScrollView>

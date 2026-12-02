@@ -1,28 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/Antara.Card"
-    android:layout_marginBottom="@dimen/space_group">
-
-    <TextView
-        android:id="@+id/tv_history_category"
-        style="@style/Antara.Text.Subtitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Daily reflection" />
+    android:layout_marginBottom="14dp"
+    android:clickable="true"
+    android:focusable="true">
 
     <TextView
         android:id="@+id/tv_history_date"
+        style="@style/Antara.Text.Label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="TODAY • 10:01 PM"
+        android:textColor="@color/text_muted" />
+
+    <TextView
+        android:id="@+id/tv_history_category"
+        style="@style/Antara.Text.Title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="Finding a little stillness"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/tv_history_summary"
+        style="@style/Antara.Text.Body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="You made room for a pause in your everyday routine." />
+
+    <TextView
+        android:id="@+id/tv_history_meta"
         style="@style/Antara.Text.Caption"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_xs"
-        android:text="2026-11-23 11:30" />
+        android:layout_marginTop="8dp"
+        android:text="5 min • Daily routine" />
 
     <!-- Dynamic Emotion Tags Container -->
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_group"
+        android:layout_marginTop="10dp"
         android:scrollbars="none">
 
         <LinearLayout
@@ -31,15 +51,6 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal" />
-
     </HorizontalScrollView>
-
-    <TextView
-        android:id="@+id/tv_history_summary"
-        style="@style/Antara.Text.Body"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_group"
-        android:text="Explored thoughtful reflections with a calm emotional tone." />
 
 </LinearLayout>

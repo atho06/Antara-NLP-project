@@ -1,36 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Antara" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorPrimaryDark">@color/primary_dark</item>
-        <item name="colorPrimaryVariant">@color/primary_dark</item>
-        <item name="colorOnPrimary">@color/on_primary</item>
-        <item name="colorSecondary">@color/primary</item>
-        <item name="colorSecondaryVariant">@color/primary_dark</item>
-        <item name="colorOnSecondary">@color/on_primary</item>
-        <item name="colorAccent">@color/primary</item>
-        <item name="colorControlNormal">@color/text_muted</item>
-        <item name="colorControlActivated">@color/primary</item>
-        <item name="colorControlHighlight">@color/ripple</item>
-        <item name="colorSurface">@color/surface</item>
-        <item name="colorOnSurface">@color/text_primary</item>
-        <item name="colorError">@color/error</item>
-        <item name="android:colorBackground">@color/background</item>
-        <item name="android:textColorPrimary">@color/text_primary</item>
-        <item name="android:textColorSecondary">@color/text_secondary</item>
-        <item name="android:textColorHint">@color/text_muted</item>
-        <item name="android:textColorLink">@color/primary</item>
-
-        <!-- Nunito everywhere -->
+    <!-- Base Theme -->
+    <style name="Theme.Antara.Base" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="android:fontFamily">@font/nunito</item>
         <item name="fontFamily">@font/nunito</item>
-
-        <item name="android:windowBackground">@color/background</item>
-        <item name="android:statusBarColor">@color/background</item>
-        <item name="android:navigationBarColor">@color/background</item>
-        <item name="android:windowLightStatusBar">true</item>
-
-        <!-- Gentle, rounded dialogs -->
         <item name="alertDialogTheme">@style/ThemeOverlay.Antara.Dialog</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.Antara.MaterialDialog</item>
     </style>
+
+    <!-- Theme.Antara.Light (Approved Botanical Light) -->
+    <style name="Theme.Antara.Light" parent="Theme.Antara.Base">
+        <item name="colorPrimary">@color/theme_light_primary</item>
+        <item name="colorPrimaryDark">#1F4030</item>
+        <item name="colorOnPrimary">@color/theme_light_on_primary</item>
+        <item name="colorSurface">@color/theme_light_surface</item>
+        <item name="colorOnSurface">@color/theme_light_text_primary</item>
+        <item name="android:colorBackground">@color/theme_light_bg</item>
+        <item name="android:windowBackground">@color/theme_light_bg</item>
+        <item name="android:statusBarColor">@color/theme_light_bg</item>
+        <item name="android:navigationBarColor">@color/theme_light_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:textColorPrimary">@color/theme_light_text_primary</item>
+        <item name="android:textColorSecondary">@color/theme_light_text_secondary</item>
+        <item name="android:textColorHint">@color/theme_light_text_muted</item>
+
+        <item name="antaraBackground">@color/theme_light_bg</item>
+        <item name="antaraSurface">@color/theme_light_surface</item>
+        <item name="antaraPanelSage">@color/theme_light_panel_sage</item>
+        <item name="antaraPanelReminder">@color/theme_light_panel_reminder</item>
+        <item name="antaraPrimary">@color/theme_light_primary</item>
+        <item name="antaraOnPrimary">@color/theme_light_on_primary</item>
+        <item name="antaraTextPrimary">@color/theme_light_text_primary</item>
+        <item name="antaraTextSecondary">@color/theme_light_text_secondary</item>
+        <item name="antaraTextMuted">@color/theme_light_text_muted</item>
+        <item name="antaraBorder">@color/theme_light_border</item>
+        <item name="antaraRingColor">@color/theme_light_ring</item>
+        <item name="antaraActiveNav">@color/theme_light_primary</item>
+        <item name="antaraInactiveNav">@color/theme_light_text_muted</item>
+        <item name="antaraInputBg">@color/theme_light_input_bg</item>
+    </style>
+
+    <!-- Theme.Antara.Dark (Approved Botanical Dark) -->
+    <style name="Theme.Antara.Dark" parent="Theme.Antara.Base">
+        <item name="colorPrimary">@color/theme_dark_primary</item>
+        <item name="colorPrimaryDark">#121815</item>
+        <item name="colorOnPrimary">@color/theme_dark_on_primary</item>
+        <item name="colorSurface">@color/theme_dark_surface</item>
+        <item name="colorOnSurface">@color/theme_dark_text_primary</item>
+        <item name="android:colorBackground">@color/theme_dark_bg</item>
+        <item name="android:windowBackground">@color/theme_dark_bg</item>
+        <item name="android:statusBarColor">@color/theme_dark_bg</item>
+        <item name="android:navigationBarColor">@color/theme_dark_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:textColorPrimary">@color/theme_dark_text_primary</item>
+        <item name="android:textColorSecondary">@color/theme_dark_text_secondary</item>
+        <item name="android:textColorHint">@color/theme_dark_text_muted</item>
+
+        <item name="antaraBackground">@color/theme_dark_bg</item>
+        <item name="antaraSurface">@color/theme_dark_surface</item>
+        <item name="antaraPanelSage">@color/theme_dark_panel_sage</item>
+        <item name="antaraPanelReminder">@color/theme_dark_panel_reminder</item>
+        <item name="antaraPrimary">@color/theme_dark_primary</item>
+        <item name="antaraOnPrimary">@color/theme_dark_on_primary</item>
+        <item name="antaraTextPrimary">@color/theme_dark_text_primary</item>
+        <item name="antaraTextSecondary">@color/theme_dark_text_secondary</item>
+        <item name="antaraTextMuted">@color/theme_dark_text_muted</item>
+        <item name="antaraBorder">@color/theme_dark_border</item>
+        <item name="antaraRingColor">@color/theme_dark_ring</item>
+        <item name="antaraActiveNav">@color/theme_dark_primary</item>
+        <item name="antaraInactiveNav">@color/theme_dark_text_muted</item>
+        <item name="antaraInputBg">@color/theme_dark_input_bg</item>
+    </style>
+
+    <!-- Theme.Antara.SoftPastel (Approved Soft Pastel) -->
+    <style name="Theme.Antara.SoftPastel" parent="Theme.Antara.Base">
+        <item name="colorPrimary">@color/theme_pastel_primary</item>
+        <item name="colorPrimaryDark">#244532</item>
+        <item name="colorOnPrimary">@color/theme_pastel_on_primary</item>
+        <item name="colorSurface">@color/theme_pastel_surface</item>
+        <item name="colorOnSurface">@color/theme_pastel_text_primary</item>
+        <item name="android:colorBackground">@color/theme_pastel_bg</item>
+        <item name="android:windowBackground">@color/theme_pastel_bg</item>
+        <item name="android:statusBarColor">@color/theme_pastel_bg</item>
+        <item name="android:navigationBarColor">@color/theme_pastel_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:textColorPrimary">@color/theme_pastel_text_primary</item>
+        <item name="android:textColorSecondary">@color/theme_pastel_text_secondary</item>
+        <item name="android:textColorHint">@color/theme_pastel_text_muted</item>
+
+        <item name="antaraBackground">@color/theme_pastel_bg</item>
+        <item name="antaraSurface">@color/theme_pastel_surface</item>
+        <item name="antaraPanelSage">@color/theme_pastel_panel_sage</item>
+        <item name="antaraPanelReminder">@color/theme_pastel_panel_reminder</item>
+        <item name="antaraPrimary">@color/theme_pastel_primary</item>
+        <item name="antaraOnPrimary">@color/theme_pastel_on_primary</item>
+        <item name="antaraTextPrimary">@color/theme_pastel_text_primary</item>
+        <item name="antaraTextSecondary">@color/theme_pastel_text_secondary</item>
+        <item name="antaraTextMuted">@color/theme_pastel_text_muted</item>
+        <item name="antaraBorder">@color/theme_pastel_border</item>
+        <item name="antaraRingColor">@color/theme_pastel_ring</item>
+        <item name="antaraActiveNav">@color/theme_pastel_primary</item>
+        <item name="antaraInactiveNav">@color/theme_pastel_text_muted</item>
+        <item name="antaraInputBg">@color/theme_pastel_input_bg</item>
+    </style>
+
+    <!-- Default Theme is Light -->
+    <style name="Theme.Antara" parent="Theme.Antara.Light" />
 </resources>

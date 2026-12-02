@@ -13,6 +13,7 @@ import android.view.animation.AccelerateDecelerateInterpolator;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.antara.app.data.SessionManager;
+import com.antara.app.utils.ThemeHelper;
 
 public class SplashActivity extends AppCompatActivity {
 
@@ -22,6 +23,7 @@ public class SplashActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
 

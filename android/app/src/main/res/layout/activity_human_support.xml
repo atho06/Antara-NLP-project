@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Screen 07 - Human Support (Approved Framer UI) -->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background">
+
+    <!-- Scrollable content -->
+    <ScrollView
+        style="@style/Antara.Screen.Scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Top bar: offline tag -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    style="@style/Antara.Text.Caption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:text="Offline • Private"
+                    android:textColor="@color/text_muted" />
+            </RelativeLayout>
+
+            <!-- Headline -->
+            <TextView
+                style="@style/Antara.Text.Display"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="You don't have to do this alone." />
+
+            <TextView
+                style="@style/Antara.Text.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="A real person can help you through this moment." />
+
+            <!-- Card 1: Urgent help -->
+            <LinearLayout
+                style="@style/Antara.Panel.Sage"
+                android:layout_marginTop="24dp">
+
+                <TextView
+                    style="@style/Antara.Text.Subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Need urgent help?" />
+
+                <TextView
+                    style="@style/Antara.Text.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="If you're in immediate danger, contact local emergency services or go to a safe place." />
+
+                <Button
+                    android:id="@+id/btn_call_emergency"
+                    style="@style/Antara.Button.Primary"
+                    android:layout_marginTop="16dp"
+                    android:text="Call emergency services • 112" />
+            </LinearLayout>
+
+            <!-- Card 2: Reach someone you trust -->
+            <LinearLayout
+                style="@style/Antara.Card"
+                android:layout_marginTop="16dp">
+
+                <TextView
+                    style="@style/Antara.Text.Subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Reach someone you trust" />
+
+                <TextView
+                    android:id="@+id/tv_trusted_contact_sub"
+                    style="@style/Antara.Text.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Choose a friend or family member you feel safe with." />
+
+                <Button
+                    android:id="@+id/btn_trusted_contact"
+                    style="@style/Antara.Button.Pill.Soft"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/control_height"
+                    android:layout_marginTop="16dp"
+                    android:text="Add a trusted contact" />
+            </LinearLayout>
+
+            <!-- Section Label: Support in India -->
+            <TextView
+                style="@style/Antara.Text.Label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:text="SUPPORT IN INDIA" />
+
+            <!-- Card 3: Tele-MANAS -->
+            <LinearLayout
+                style="@style/Antara.Card"
+                android:layout_marginTop="12dp">
+
+                <TextView
+                    style="@style/Antara.Text.Subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Tele-MANAS" />
+
+                <TextView
+                    style="@style/Antara.Text.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Government of India • Mental health support" />
+
+                <Button
+                    android:id="@+id/btn_call_tele_manas"
+                    style="@style/Antara.Button.Primary"
+                    android:layout_marginTop="14dp"
+                    android:text="Call 14416" />
+
+                <TextView
+                    android:id="@+id/tv_tele_manas_alt"
+                    style="@style/Antara.Text.Caption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center"
+                    android:text="Also available: 1800-891-4416" />
+            </LinearLayout>
+
+            <!-- Card 4: Vandrevala Foundation -->
+            <LinearLayout
+                style="@style/Antara.Card"
+                android:layout_marginTop="16dp">
+
+                <TextView
+                    style="@style/Antara.Text.Subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Vandrevala Foundation" />
+
+                <TextView
+                    style="@style/Antara.Text.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Mental health support" />
+
+                <Button
+                    android:id="@+id/btn_call_vandrevala"
+                    style="@style/Antara.Button.Pill.Soft"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/control_height"
+                    android:layout_marginTop="14dp"
+                    android:text="Call +91 9999 666 555" />
+            </LinearLayout>
+
+            <!-- Disclaimer note -->
+            <TextView
+                style="@style/Antara.Text.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:lineSpacingExtra="3dp"
+                android:text="Calls require phone service. Helpline details should be verified before release. Antara is not a substitute for professional care." />
+
+            <!-- Return button -->
+            <Button
+                android:id="@+id/btn_return_space"
+                style="@style/Antara.Button.Pill.Soft"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/control_height"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="16dp"
+                android:text="Return to my space" />
+
+        </LinearLayout>
+    </ScrollView>
+
+</RelativeLayout>

@@ -30,6 +30,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.antara.app.adapters.ChatAdapter;
 import com.antara.app.data.AntaraDatabaseHelper;
+import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.DraftSessionManager;
 import com.antara.app.data.SessionManager;
 import com.antara.app.models.ChatMessage;
@@ -37,6 +38,7 @@ import com.antara.app.nlp.ConversationalEngine;
 import com.antara.app.nlp.CrisisClassifier;
 import com.antara.app.nlp.NLPEmotionAnalyzer;
 import com.antara.app.nlp.QuestionBank;
+import com.antara.app.utils.ThemeHelper;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -88,6 +90,7 @@ public class ChatActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_chat);
 
@@ -932,8 +935,10 @@ public class ChatActivity extends AppCompatActivity {
 
         long userId = sessionManager.getUserId();
         String emotionsJoined = android.text.TextUtils.join(",", emotionsLog);
-        dbHelper.saveSession(userId, durationMinutes, category, dominant, summary, reflectionsCount, emotionsJoined);
+        long savedSessionId = dbHelper.saveSession(userId, durationMinutes, category, dominant, summary, reflectionsCount, emotionsJoined);
+        dbHelper.saveSessionMessages(savedSessionId, userId, messageList);
         dbHelper.updateUserStreak(userId);
+        CloudSyncManager.syncUserNowAsync(this, userId, null);
 
         Intent intent = new Intent(ChatActivity.this, SessionSummaryActivity.class);
         intent.putExtra("duration_minutes", durationMinutes);

@@ -17,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.data.SessionManager;
+import com.antara.app.utils.ThemeHelper;
 
 public class FeedbackActivity extends AppCompatActivity {
 
@@ -32,6 +33,7 @@ public class FeedbackActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_feedback);
 

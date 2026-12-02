@@ -6,6 +6,7 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
+import com.antara.app.models.ChatMessage;
 import com.antara.app.models.SessionRecord;
 
 import java.security.MessageDigest;
@@ -20,7 +21,7 @@ import java.util.Locale;
 public class AntaraDatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "antara_local.db";
-    private static final int DATABASE_VERSION = 3;
+    private static final int DATABASE_VERSION = 4;
 
     // Table: Users
     public static final String TABLE_USERS = "users";
@@ -51,6 +52,20 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
     public static final String COL_SESS_SUMMARY = "summary";
     public static final String COL_SESS_EXCHANGES = "exchanges_count";
     public static final String COL_SESS_COMPLETED_AT = "completed_at";
+    public static final String COL_SESS_SYNCED = "synced";
+    public static final String COL_SESS_REMOTE_ID = "remote_id";
+
+    // Table: Session Messages (full chat transcript per completed session)
+    public static final String TABLE_SESSION_MESSAGES = "session_messages";
+    public static final String COL_MSG_ID = "id";
+    public static final String COL_MSG_SESSION_ID = "session_id";
+    public static final String COL_MSG_USER_ID = "user_id";
+    public static final String COL_MSG_ORDER = "message_order";
+    public static final String COL_MSG_SENDER = "sender";
+    public static final String COL_MSG_TEXT = "message_text";
+    public static final String COL_MSG_EMOTION = "emotion";
+    public static final String COL_MSG_IS_CRISIS = "is_crisis";
+    public static final String COL_MSG_CREATED_AT = "created_at";
 
     // Table: Feedback
     public static final String TABLE_FEEDBACK = "feedback";
@@ -93,7 +108,20 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
                 + COL_SESS_EMOTIONS_LOG + " TEXT DEFAULT '', "
                 + COL_SESS_SUMMARY + " TEXT, "
                 + COL_SESS_EXCHANGES + " INTEGER, "
-                + COL_SESS_COMPLETED_AT + " TEXT)";
+                + COL_SESS_COMPLETED_AT + " TEXT, "
+                + COL_SESS_SYNCED + " INTEGER DEFAULT 0, "
+                + COL_SESS_REMOTE_ID + " TEXT DEFAULT '')";
+
+        String createSessionMessagesTable = "CREATE TABLE IF NOT EXISTS " + TABLE_SESSION_MESSAGES + " ("
+                + COL_MSG_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + COL_MSG_SESSION_ID + " INTEGER, "
+                + COL_MSG_USER_ID + " INTEGER, "
+                + COL_MSG_ORDER + " INTEGER, "
+                + COL_MSG_SENDER + " TEXT, "
+                + COL_MSG_TEXT + " TEXT, "
+                + COL_MSG_EMOTION + " TEXT DEFAULT '', "
+                + COL_MSG_IS_CRISIS + " INTEGER DEFAULT 0, "
+                + COL_MSG_CREATED_AT + " TEXT)";
 
         String createFeedbackTable = "CREATE TABLE IF NOT EXISTS " + TABLE_FEEDBACK + " ("
                 + COL_FEEDBACK_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
@@ -105,6 +133,7 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
 
         db.execSQL(createUsersTable);
         db.execSQL(createSessionsTable);
+        db.execSQL(createSessionMessagesTable);
         db.execSQL(createFeedbackTable);
     }
 
@@ -128,6 +157,24 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
             try {
                 db.execSQL("ALTER TABLE " + TABLE_USERS + " ADD COLUMN " + COL_USER_LAST_STREAK_DATE + " TEXT DEFAULT ''");
             } catch (Exception ignored) {}
+        }
+        if (oldVersion < 4) {
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_SESSIONS + " ADD COLUMN " + COL_SESS_SYNCED + " INTEGER DEFAULT 0");
+            } catch (Exception ignored) {}
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_SESSIONS + " ADD COLUMN " + COL_SESS_REMOTE_ID + " TEXT DEFAULT ''");
+            } catch (Exception ignored) {}
+            db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_SESSION_MESSAGES + " ("
+                    + COL_MSG_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + COL_MSG_SESSION_ID + " INTEGER, "
+                    + COL_MSG_USER_ID + " INTEGER, "
+                    + COL_MSG_ORDER + " INTEGER, "
+                    + COL_MSG_SENDER + " TEXT, "
+                    + COL_MSG_TEXT + " TEXT, "
+                    + COL_MSG_EMOTION + " TEXT DEFAULT '', "
+                    + COL_MSG_IS_CRISIS + " INTEGER DEFAULT 0, "
+                    + COL_MSG_CREATED_AT + " TEXT)");
         }
         db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_FEEDBACK + " ("
                 + COL_FEEDBACK_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
@@ -419,6 +466,192 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
             cursor.close();
         }
         return list;
+    }
+
+    // Save full chat transcript for a completed session
+    public void saveSessionMessages(long sessionId, long userId, List<ChatMessage> messages) {
+        if (sessionId <= 0 || messages == null || messages.isEmpty()) return;
+        SQLiteDatabase db = this.getWritableDatabase();
+        String now = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date());
+        db.beginTransaction();
+        try {
+            for (int i = 0; i < messages.size(); i++) {
+                ChatMessage msg = messages.get(i);
+                ContentValues cv = new ContentValues();
+                cv.put(COL_MSG_SESSION_ID, sessionId);
+                cv.put(COL_MSG_USER_ID, userId);
+                cv.put(COL_MSG_ORDER, i);
+                cv.put(COL_MSG_SENDER, msg.isUser() ? "user" : "bot");
+                cv.put(COL_MSG_TEXT, msg.getText() != null ? msg.getText() : "");
+                cv.put(COL_MSG_EMOTION, msg.getEmotion() != null ? msg.getEmotion() : "");
+                cv.put(COL_MSG_IS_CRISIS, msg.isCrisis() ? 1 : 0);
+                cv.put(COL_MSG_CREATED_AT, now);
+                db.insert(TABLE_SESSION_MESSAGES, null, cv);
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    // Retrieve full chat transcript for a completed session
+    public List<ChatMessage> getSessionMessages(long sessionId) {
+        List<ChatMessage> list = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.query(TABLE_SESSION_MESSAGES, null, COL_MSG_SESSION_ID + "=?",
+                new String[]{String.valueOf(sessionId)}, null, null, COL_MSG_ORDER + " ASC");
+        if (cursor != null && cursor.moveToFirst()) {
+            do {
+                String sender = cursor.getString(cursor.getColumnIndexOrThrow(COL_MSG_SENDER));
+                String text = cursor.getString(cursor.getColumnIndexOrThrow(COL_MSG_TEXT));
+                String emotion = cursor.getString(cursor.getColumnIndexOrThrow(COL_MSG_EMOTION));
+                boolean isCrisis = cursor.getInt(cursor.getColumnIndexOrThrow(COL_MSG_IS_CRISIS)) == 1;
+                boolean isUser = "user".equalsIgnoreCase(sender);
+                list.add(new ChatMessage(text, isUser, (emotion != null && !emotion.isEmpty()) ? emotion : null, isCrisis));
+            } while (cursor.moveToNext());
+            cursor.close();
+        }
+        return list;
+    }
+
+    // Cloud Sync Helpers
+    public String getPasswordHashByUserId(long userId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.query(TABLE_USERS, new String[]{COL_USER_PASSWORD},
+                COL_USER_ID + "=?", new String[]{String.valueOf(userId)}, null, null, null);
+        String hash = "";
+        if (cursor != null && cursor.moveToFirst()) {
+            hash = cursor.getString(0);
+            cursor.close();
+        }
+        return hash != null ? hash : "";
+    }
+
+    public String getLastStreakDate(long userId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.query(TABLE_USERS, new String[]{COL_USER_LAST_STREAK_DATE},
+                COL_USER_ID + "=?", new String[]{String.valueOf(userId)}, null, null, null);
+        String date = "";
+        if (cursor != null && cursor.moveToFirst()) {
+            date = cursor.getString(0);
+            cursor.close();
+        }
+        return date != null ? date : "";
+    }
+
+    public List<SessionRecord> getUnsyncedSessions(long userId) {
+        List<SessionRecord> list = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.query(TABLE_SESSIONS, null,
+                COL_SESS_USER_ID + "=? AND (" + COL_SESS_SYNCED + "=0 OR " + COL_SESS_SYNCED + " IS NULL)",
+                new String[]{String.valueOf(userId)}, null, null, COL_SESS_ID + " ASC");
+        if (cursor != null && cursor.moveToFirst()) {
+            do {
+                long id = cursor.getLong(cursor.getColumnIndexOrThrow(COL_SESS_ID));
+                int duration = cursor.getInt(cursor.getColumnIndexOrThrow(COL_SESS_DURATION));
+                String cat = cursor.getString(cursor.getColumnIndexOrThrow(COL_SESS_CATEGORY));
+                String emotion = cursor.getString(cursor.getColumnIndexOrThrow(COL_SESS_EMOTION));
+                String summary = cursor.getString(cursor.getColumnIndexOrThrow(COL_SESS_SUMMARY));
+                int count = cursor.getInt(cursor.getColumnIndexOrThrow(COL_SESS_EXCHANGES));
+                String date = cursor.getString(cursor.getColumnIndexOrThrow(COL_SESS_COMPLETED_AT));
+                String emotionsLog = "";
+                int logIdx = cursor.getColumnIndex(COL_SESS_EMOTIONS_LOG);
+                if (logIdx != -1) emotionsLog = cursor.getString(logIdx);
+                list.add(new SessionRecord(id, userId, duration, cat, emotion, summary, count, date, emotionsLog));
+            } while (cursor.moveToNext());
+            cursor.close();
+        }
+        return list;
+    }
+
+    public void markSessionSynced(long sessionId, String remoteId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put(COL_SESS_SYNCED, 1);
+        if (remoteId != null) cv.put(COL_SESS_REMOTE_ID, remoteId);
+        db.update(TABLE_SESSIONS, cv, COL_SESS_ID + "=?", new String[]{String.valueOf(sessionId)});
+    }
+
+    public long upsertCloudUser(String name, String email, String passwordHash, String phone,
+                                String contactName, String contactPhone, String contactEmail,
+                                String menstrualPhase, int streakCount, String lastStreakDate) {
+        if (email == null || email.trim().isEmpty()) return -1;
+        String normEmail = email.trim().toLowerCase(Locale.ROOT);
+        SQLiteDatabase db = this.getWritableDatabase();
+
+        Cursor cursor = db.query(TABLE_USERS, new String[]{COL_USER_ID, COL_USER_STREAK_COUNT},
+                COL_USER_EMAIL + "=?", new String[]{normEmail}, null, null, null);
+        long existingId = -1;
+        int existingStreak = 0;
+        if (cursor != null && cursor.moveToFirst()) {
+            existingId = cursor.getLong(0);
+            existingStreak = cursor.getInt(1);
+            cursor.close();
+        }
+
+        ContentValues cv = new ContentValues();
+        cv.put(COL_USER_NAME, name != null ? name : "Friend");
+        cv.put(COL_USER_EMAIL, normEmail);
+        if (passwordHash != null && !passwordHash.isEmpty()) cv.put(COL_USER_PASSWORD, passwordHash);
+        cv.put(COL_USER_PHONE, phone != null ? phone : "");
+        cv.put(COL_USER_CONTACT_NAME, contactName != null ? contactName : "");
+        cv.put(COL_USER_CONTACT_PHONE, contactPhone != null ? contactPhone : "");
+        cv.put(COL_USER_CONTACT_EMAIL, contactEmail != null ? contactEmail : "");
+        cv.put(COL_USER_MENSTRUAL_PHASE, (menstrualPhase != null && !menstrualPhase.isEmpty()) ? menstrualPhase : "not_tracking");
+        cv.put(COL_USER_STREAK_COUNT, Math.max(existingStreak, streakCount));
+        if (lastStreakDate != null && !lastStreakDate.isEmpty()) {
+            cv.put(COL_USER_LAST_STREAK_DATE, lastStreakDate);
+        }
+
+        if (existingId != -1) {
+            db.update(TABLE_USERS, cv, COL_USER_ID + "=?", new String[]{String.valueOf(existingId)});
+            return existingId;
+        } else {
+            cv.put(COL_USER_EMAIL_VERIFIED, 0);
+            cv.put(COL_USER_PHONE_VERIFIED, 0);
+            cv.put(COL_USER_CONTACT_VERIFIED, 0);
+            cv.put(COL_USER_CREATED_AT, new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date()));
+            return db.insert(TABLE_USERS, null, cv);
+        }
+    }
+
+    public boolean hasSessionByRemoteIdOrTimestamp(long userId, String remoteId, String completedAt) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        if (remoteId != null && !remoteId.isEmpty()) {
+            Cursor c = db.query(TABLE_SESSIONS, new String[]{COL_SESS_ID},
+                    COL_SESS_USER_ID + "=? AND " + COL_SESS_REMOTE_ID + "=?",
+                    new String[]{String.valueOf(userId), remoteId}, null, null, null);
+            boolean exists = (c != null && c.moveToFirst());
+            if (c != null) c.close();
+            if (exists) return true;
+        }
+        if (completedAt != null && !completedAt.isEmpty()) {
+            Cursor c2 = db.query(TABLE_SESSIONS, new String[]{COL_SESS_ID},
+                    COL_SESS_USER_ID + "=? AND " + COL_SESS_COMPLETED_AT + "=?",
+                    new String[]{String.valueOf(userId), completedAt}, null, null, null);
+            boolean exists2 = (c2 != null && c2.moveToFirst());
+            if (c2 != null) c2.close();
+            return exists2;
+        }
+        return false;
+    }
+
+    public long insertCloudSession(long userId, String remoteId, int durationMinutes, String category,
+                                   String dominantEmotion, String summary, int exchangesCount,
+                                   String completedAt, String emotionsLog) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put(COL_SESS_USER_ID, userId);
+        cv.put(COL_SESS_REMOTE_ID, remoteId != null ? remoteId : "");
+        cv.put(COL_SESS_DURATION, durationMinutes);
+        cv.put(COL_SESS_CATEGORY, category != null ? category : "daily_routine");
+        cv.put(COL_SESS_EMOTION, dominantEmotion != null ? dominantEmotion : "calm_grounded");
+        cv.put(COL_SESS_EMOTIONS_LOG, emotionsLog != null ? emotionsLog : "");
+        cv.put(COL_SESS_SUMMARY, summary != null ? summary : "");
+        cv.put(COL_SESS_EXCHANGES, exchangesCount);
+        cv.put(COL_SESS_COMPLETED_AT, completedAt != null ? completedAt : "");
+        cv.put(COL_SESS_SYNCED, 1);
+        return db.insert(TABLE_SESSIONS, null, cv);
     }
 
     // =========================================================================

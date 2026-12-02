@@ -10,7 +10,9 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.antara.app.data.AntaraDatabaseHelper;
+import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.SessionManager;
+import com.antara.app.utils.ThemeHelper;
 
 public class LoginActivity extends AppCompatActivity {
 
@@ -22,6 +24,7 @@ public class LoginActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
 
@@ -49,27 +52,40 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void handleLogin() {
-        String email = etEmail.getText().toString().trim();
-        String password = etPassword.getText().toString().trim();
+        final String email = etEmail.getText().toString().trim();
+        final String password = etPassword.getText().toString().trim();
 
         if (email.isEmpty() || password.isEmpty()) {
             Toast.makeText(this, "Please enter your email and password.", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        long userId = dbHelper.authenticateUser(email, password);
-        if (userId != -1) {
-            AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
-            String userName = (profile != null && profile.fullName != null && !profile.fullName.trim().isEmpty())
-                    ? profile.fullName.trim()
-                    : "Friend";
-            sessionManager.setLogin(userId, userName, email);
-            Toast.makeText(this, "Welcome back, " + userName + ".", Toast.LENGTH_SHORT).show();
-            Intent intent = new Intent(LoginActivity.this, MainActivity.class);
-            startActivity(intent);
-            finish();
-        } else {
-            Toast.makeText(this, "Email or password did not match.", Toast.LENGTH_SHORT).show();
-        }
+        btnSubmit.setEnabled(false);
+        btnSubmit.setText("Signing in...");
+
+        CloudSyncManager.loginAndSyncAsync(this, email, password, new CloudSyncManager.AuthCallback() {
+            @Override
+            public void onComplete(long userId, boolean syncedFromCloud, String message) {
+                btnSubmit.setEnabled(true);
+                btnSubmit.setText("Sign in");
+
+                if (userId != -1) {
+                    AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
+                    String userName = (profile != null && profile.fullName != null && !profile.fullName.trim().isEmpty())
+                            ? profile.fullName.trim()
+                            : "Friend";
+                    sessionManager.setLogin(userId, userName, email);
+                    String greeting = syncedFromCloud
+                            ? "Welcome back, " + userName + ". History synced."
+                            : "Welcome back, " + userName + ".";
+                    Toast.makeText(LoginActivity.this, greeting, Toast.LENGTH_SHORT).show();
+                    Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+                    startActivity(intent);
+                    finish();
+                } else {
+                    Toast.makeText(LoginActivity.this, "Email or password did not match.", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 }

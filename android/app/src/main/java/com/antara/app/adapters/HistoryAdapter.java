@@ -23,10 +23,20 @@ import java.util.Set;
 
 public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHolder> {
 
+    public interface OnSessionClickListener {
+        void onSessionClick(SessionRecord session);
+    }
+
     private final List<SessionRecord> records;
+    private final OnSessionClickListener clickListener;
 
     public HistoryAdapter(List<SessionRecord> records) {
+        this(records, null);
+    }
+
+    public HistoryAdapter(List<SessionRecord> records, OnSessionClickListener clickListener) {
         this.records = records;
+        this.clickListener = clickListener;
     }
 
     @NonNull
@@ -38,27 +48,27 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        SessionRecord s = records.get(position);
+        final SessionRecord s = records.get(position);
         Context ctx = holder.itemView.getContext();
 
         String categoryLabel = formatCategoryLabel(s.getCategory());
-        String title = categoryLabel.isEmpty()
-                ? s.getDurationMinutes() + " min reflection"
-                : s.getDurationMinutes() + " min reflection • " + categoryLabel;
-        holder.tvCategory.setText(title);
-        holder.tvDate.setText(s.getCompletedAt());
+        holder.tvDate.setText(s.getCompletedAt() != null ? s.getCompletedAt().toUpperCase(Locale.ROOT) : "");
+        holder.tvCategory.setText(buildReflectionTitle(s));
         holder.tvSummary.setText(s.getSummary());
+        if (holder.tvMeta != null) {
+            String meta = s.getDurationMinutes() + " min";
+            if (!categoryLabel.isEmpty()) meta += " • " + categoryLabel;
+            holder.tvMeta.setText(meta);
+        }
 
         // Populate Emotion Tags
         holder.layoutBubbles.removeAllViews();
         Set<String> uniqueEmotions = new LinkedHashSet<>();
 
-        // Add dominant emotion first
         if (s.getDominantEmotion() != null && !s.getDominantEmotion().trim().isEmpty()) {
             uniqueEmotions.add(s.getDominantEmotion().trim().toLowerCase(Locale.ROOT));
         }
 
-        // Add all logged emotions from session
         String log = s.getEmotionsLog();
         if (log != null && !log.trim().isEmpty()) {
             String[] parts = log.split(",");
@@ -80,7 +90,7 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
             bubble.setText(formatEmotionBubbleText(em));
             bubble.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             bubble.setTypeface(ResourcesCompat.getFont(ctx, R.font.nunito_semibold));
-            bubble.setTextColor(ContextCompat.getColor(ctx, R.color.primary_dark));
+            bubble.setTextColor(ContextCompat.getColor(ctx, R.color.primary));
             bubble.setBackgroundResource(R.drawable.bg_emotion_bubble);
 
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -92,6 +102,24 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
 
             holder.layoutBubbles.addView(bubble);
         }
+
+        holder.itemView.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (clickListener != null) {
+                    clickListener.onSessionClick(s);
+                }
+            }
+        });
+    }
+
+    private String buildReflectionTitle(SessionRecord s) {
+        String em = s.getDominantEmotion() != null ? s.getDominantEmotion().toLowerCase(Locale.ROOT) : "";
+        if (em.contains("joy")) return "A lighter moment";
+        if (em.contains("sad") || em.contains("low")) return "Holding space for yourself";
+        if (em.contains("stress") || em.contains("anxi")) return "Untangling the weight";
+        if (em.contains("reflective")) return "A moment to reset";
+        return "Finding a little stillness";
     }
 
     private String formatCategoryLabel(String category) {
@@ -103,17 +131,17 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
 
     private String formatEmotionBubbleText(String emotion) {
         if (emotion.contains("joy") || emotion.contains("humor") || emotion.contains("laugh")) {
-            return "Joyful and light";
+            return "Joy & lightness";
         } else if (emotion.contains("sad") || emotion.contains("low") || emotion.contains("exhaust")) {
             return "Tender or low";
         } else if (emotion.contains("stress") || emotion.contains("anxi")) {
-            return "Stress and overwhelm";
+            return "Stress & overwhelm";
         } else if (emotion.contains("anger") || emotion.contains("frustrat")) {
-            return "Frustration";
+            return "Releasing tension";
         } else if (emotion.contains("reflective")) {
             return "Reflective";
         } else {
-            return "Calm and grounded";
+            return "Calm & grounded";
         }
     }
 
@@ -123,7 +151,7 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView tvCategory, tvDate, tvSummary;
+        TextView tvCategory, tvDate, tvSummary, tvMeta;
         LinearLayout layoutBubbles;
 
         ViewHolder(@NonNull View itemView) {
@@ -131,6 +159,7 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
             tvCategory = itemView.findViewById(R.id.tv_history_category);
             tvDate = itemView.findViewById(R.id.tv_history_date);
             tvSummary = itemView.findViewById(R.id.tv_history_summary);
+            tvMeta = itemView.findViewById(R.id.tv_history_meta);
             layoutBubbles = itemView.findViewById(R.id.layout_history_bubbles);
         }
     }
