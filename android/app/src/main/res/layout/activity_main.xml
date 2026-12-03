@@ -37,14 +37,22 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_home"
+                    android:tint="?attr/antaraPrimary" />
+
                 <TextView
                     android:id="@+id/tv_nav_home_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:fontFamily="@font/nunito_bold"
                     android:text="Home"
-                    android:textColor="@color/primary"
-                    android:textSize="13sp" />
+                    android:textColor="?attr/antaraPrimary"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <!-- Tab 2: Insights -->
@@ -57,14 +65,22 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_insights"
+                    android:tint="?attr/antaraTextSecondary" />
+
                 <TextView
                     android:id="@+id/tv_nav_analytics_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:fontFamily="@font/nunito_semibold"
                     android:text="Insights"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textColor="?attr/antaraTextSecondary"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <!-- Tab 3: Journal -->
@@ -77,14 +93,22 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_journal"
+                    android:tint="?attr/antaraTextSecondary" />
+
                 <TextView
                     android:id="@+id/tv_nav_history_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:fontFamily="@font/nunito_semibold"
                     android:text="Journal"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textColor="?attr/antaraTextSecondary"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <!-- Tab 4: Settings -->
@@ -97,14 +121,22 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_settings"
+                    android:tint="?attr/antaraTextSecondary" />
+
                 <TextView
                     android:id="@+id/tv_nav_settings_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:fontFamily="@font/nunito_semibold"
                     android:text="Settings"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textColor="?attr/antaraTextSecondary"
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -208,6 +240,14 @@
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_marginEnd="6dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_streak_flame"
+                        android:tint="?attr/antaraPrimary" />
 
                     <TextView
                         android:id="@+id/tv_streak_title"

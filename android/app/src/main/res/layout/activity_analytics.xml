@@ -32,13 +32,21 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_home"
+                    android:tint="?attr/antaraTextSecondary" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:fontFamily="@font/nunito_semibold"
                     android:text="Home"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textColor="?attr/antaraTextSecondary"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -50,13 +58,21 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_insights"
+                    android:tint="?attr/antaraPrimary" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:fontFamily="@font/nunito_bold"
                     android:text="Insights"
-                    android:textColor="@color/primary"
-                    android:textSize="13sp" />
+                    android:textColor="?attr/antaraPrimary"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -68,13 +84,21 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_journal"
+                    android:tint="?attr/antaraTextSecondary" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:fontFamily="@font/nunito_semibold"
                     android:text="Journal"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textColor="?attr/antaraTextSecondary"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -86,13 +110,21 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_settings"
+                    android:tint="?attr/antaraTextSecondary" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:fontFamily="@font/nunito_semibold"
                     android:text="Settings"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textColor="?attr/antaraTextSecondary"
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -223,11 +255,26 @@
                     android:layout_marginStart="6dp"
                     android:layout_weight="1">
 
-                    <TextView
-                        style="@style/Antara.Text.Caption"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Showing up" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:layout_marginEnd="4dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_streak_flame"
+                            android:tint="?attr/antaraPrimary" />
+
+                        <TextView
+                            style="@style/Antara.Text.Caption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Showing up" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/tv_stat_streak"
