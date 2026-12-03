@@ -6,6 +6,9 @@ import android.os.Looper;
 
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -74,6 +77,7 @@ public class EmailService {
 
         EXECUTOR.execute(() -> {
             boolean sent = false;
+            String errorDetail = null;
             try {
                 JSONObject params = new JSONObject();
                 params.put("to_email", toEmail.trim());
@@ -91,30 +95,55 @@ public class EmailService {
                 HttpURLConnection conn = (HttpURLConnection) new URL("https://api.emailjs.com/api/v1.0/email/send").openConnection();
                 try {
                     conn.setRequestMethod("POST");
-                    conn.setConnectTimeout(10000);
-                    conn.setReadTimeout(10000);
+                    conn.setConnectTimeout(12000);
+                    conn.setReadTimeout(12000);
                     conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                    conn.setRequestProperty("Origin", "https://antara.app");
+                    conn.setRequestProperty("Referer", "https://antara.app/");
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36");
                     conn.setDoOutput(true);
                     try (OutputStream os = conn.getOutputStream()) {
                         os.write(payload.toString().getBytes(StandardCharsets.UTF_8));
                     }
                     int code = conn.getResponseCode();
                     sent = (code >= 200 && code < 300);
+                    if (!sent) {
+                        String body = readStreamSafe(conn.getErrorStream());
+                        errorDetail = "EmailJS (" + code + ")" + (body.isEmpty() ? "" : ": " + body);
+                    }
                 } finally {
                     conn.disconnect();
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
                 sent = false;
+                errorDetail = "Email error: " + (e.getMessage() != null ? e.getMessage() : "network failed");
             }
 
             final boolean finalSent = sent;
+            final String finalMsg = finalSent
+                    ? "Email sent to " + toEmail
+                    : (errorDetail != null ? errorDetail : "Could not send email.");
             MAIN_HANDLER.post(() -> {
                 if (callback != null) {
-                    callback.onResult(finalSent, finalSent
-                            ? "Email sent to " + toEmail
-                            : "Could not send email. Please check your internet and EmailJS configuration.");
+                    callback.onResult(finalSent, finalMsg);
                 }
             });
         });
+    }
+
+    private static String readStreamSafe(InputStream is) {
+        if (is == null) return "";
+        try {
+            BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) {
+                sb.append(line);
+            }
+            br.close();
+            return sb.toString().trim();
+        } catch (Exception e) {
+            return "";
+        }
     }
 }

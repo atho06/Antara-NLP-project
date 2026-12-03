@@ -82,7 +82,7 @@ public class LlmChatService {
             try {
                 String rawContent = callGemini(apiKey, systemPrompt, recentScrubbed);
                 if (rawContent == null || rawContent.trim().isEmpty()) {
-                    postError(callback, "Couldn't reach Antara's reflection assistant right now. Please check your internet and try again.");
+                    postError(callback, "Couldn't reach Antara's reflection assistant right now. Please try again.");
                     return;
                 }
 
@@ -91,7 +91,10 @@ public class LlmChatService {
                     if (callback != null) callback.onSuccess(parsed);
                 });
             } catch (Exception e) {
-                postError(callback, "Connection interrupted. Please check your internet and tap Retry.");
+                String detail = (e.getMessage() != null && !e.getMessage().isEmpty())
+                        ? e.getMessage()
+                        : "Connection interrupted. Please check your internet and tap Retry.";
+                postError(callback, detail);
             }
         });
     }
@@ -121,7 +124,7 @@ public class LlmChatService {
     private static String callGemini(String apiKey,
                                      String systemPrompt,
                                      List<ChatMessage> messages) throws Exception {
-        String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey;
+        String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 
         JSONObject body = new JSONObject();
         JSONObject sysInstr = new JSONObject();
@@ -147,13 +150,24 @@ public class LlmChatService {
             conn.setConnectTimeout(12000);
             conn.setReadTimeout(15000);
             conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            conn.setRequestProperty("x-goog-api-key", apiKey);
             conn.setDoOutput(true);
             try (OutputStream os = conn.getOutputStream()) {
                 os.write(body.toString().getBytes(StandardCharsets.UTF_8));
             }
 
             int code = conn.getResponseCode();
-            if (code < 200 || code >= 300) return null;
+            if (code < 200 || code >= 300) {
+                String errBody = readStreamSafe(conn.getErrorStream());
+                String errMsg = errBody;
+                try {
+                    JSONObject errJson = new JSONObject(errBody);
+                    if (errJson.has("error")) {
+                        errMsg = errJson.getJSONObject("error").optString("message", errBody);
+                    }
+                } catch (Exception ignored) {}
+                throw new Exception("Gemini (" + code + "): " + errMsg);
+            }
 
             String resp = readStream(conn.getInputStream());
             JSONObject root = new JSONObject(resp);
@@ -165,6 +179,15 @@ public class LlmChatService {
                     .getString("text");
         } finally {
             conn.disconnect();
+        }
+    }
+
+    private static String readStreamSafe(InputStream is) {
+        if (is == null) return "";
+        try {
+            return readStream(is).trim();
+        } catch (Exception e) {
+            return "";
         }
     }
 
