@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/Antara.Screen.Scroll"
-    android:background="@color/background">
+    android:background="?attr/antaraBackground">
 
     <LinearLayout
         android:layout_width="match_parent"

@@ -2,22 +2,31 @@ package com.antara.app;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
+import android.text.InputType;
+import android.util.Patterns;
+import android.util.TypedValue;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.antara.app.data.AntaraDatabaseHelper;
+import com.antara.app.data.CloudConfig;
 import com.antara.app.data.CloudSyncManager;
+import com.antara.app.data.EmailService;
 import com.antara.app.data.SessionManager;
 import com.antara.app.utils.ThemeHelper;
+
+import java.util.Random;
 
 public class LoginActivity extends AppCompatActivity {
 
     private EditText etEmail, etPassword;
     private Button btnSubmit;
+    private Button btnForgot;
     private Button tvRegister;
     private AntaraDatabaseHelper dbHelper;
     private SessionManager sessionManager;
@@ -34,21 +43,14 @@ public class LoginActivity extends AppCompatActivity {
         etEmail = findViewById(R.id.et_login_email);
         etPassword = findViewById(R.id.et_login_password);
         btnSubmit = findViewById(R.id.btn_login_submit);
+        btnForgot = findViewById(R.id.btn_login_forgot);
         tvRegister = findViewById(R.id.tv_login_register);
 
-        btnSubmit.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                handleLogin();
-            }
-        });
-
-        tvRegister.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(LoginActivity.this, RegisterActivity.class));
-            }
-        });
+        btnSubmit.setOnClickListener(v -> handleLogin());
+        tvRegister.setOnClickListener(v -> startActivity(new Intent(LoginActivity.this, RegisterActivity.class)));
+        if (btnForgot != null) {
+            btnForgot.setOnClickListener(v -> showForgotPasswordEmailDialog());
+        }
     }
 
     private void handleLogin() {
@@ -63,29 +65,203 @@ public class LoginActivity extends AppCompatActivity {
         btnSubmit.setEnabled(false);
         btnSubmit.setText("Signing in...");
 
-        CloudSyncManager.loginAndSyncAsync(this, email, password, new CloudSyncManager.AuthCallback() {
-            @Override
-            public void onComplete(long userId, boolean syncedFromCloud, String message) {
-                btnSubmit.setEnabled(true);
-                btnSubmit.setText("Sign in");
+        CloudSyncManager.loginAndSyncAsync(this, email, password, (userId, syncedFromCloud, message) -> {
+            btnSubmit.setEnabled(true);
+            btnSubmit.setText("Sign in");
 
-                if (userId != -1) {
-                    AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
-                    String userName = (profile != null && profile.fullName != null && !profile.fullName.trim().isEmpty())
-                            ? profile.fullName.trim()
-                            : "Friend";
-                    sessionManager.setLogin(userId, userName, email);
-                    String greeting = syncedFromCloud
-                            ? "Welcome back, " + userName + ". History synced."
-                            : "Welcome back, " + userName + ".";
-                    Toast.makeText(LoginActivity.this, greeting, Toast.LENGTH_SHORT).show();
-                    Intent intent = new Intent(LoginActivity.this, MainActivity.class);
-                    startActivity(intent);
-                    finish();
-                } else {
-                    Toast.makeText(LoginActivity.this, "Email or password did not match.", Toast.LENGTH_SHORT).show();
-                }
+            if (userId != -1) {
+                AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
+                String userName = (profile != null && profile.fullName != null && !profile.fullName.trim().isEmpty())
+                        ? profile.fullName.trim()
+                        : "Friend";
+                sessionManager.setLogin(userId, userName, email);
+                String greeting = syncedFromCloud
+                        ? "Welcome back, " + userName + ". History synced."
+                        : "Welcome back, " + userName + ".";
+                Toast.makeText(LoginActivity.this, greeting, Toast.LENGTH_SHORT).show();
+                Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+                startActivity(intent);
+                finish();
+            } else {
+                Toast.makeText(LoginActivity.this, "Email or password did not match.", Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    private void showForgotPasswordEmailDialog() {
+        if (!CloudConfig.isEmailJsConfigured(this)) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Password reset unavailable")
+                    .setMessage("Email service is temporarily unavailable to send password reset codes.")
+                    .setPositiveButton("OK", null)
+                    .show();
+            return;
+        }
+
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = dpToPx(20);
+        container.setPadding(pad, pad / 2, pad, 0);
+
+        final EditText etResetEmail = new EditText(this);
+        etResetEmail.setHint("you@example.com");
+        etResetEmail.setInputType(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        etResetEmail.setSingleLine(true);
+        etResetEmail.setText(etEmail.getText().toString().trim());
+        container.addView(etResetEmail);
+
+        AlertDialog emailDialog = new AlertDialog.Builder(this)
+                .setTitle("Reset password")
+                .setMessage("Enter the email address for your Antara account. We'll send a 6-digit verification code to reset your password.")
+                .setView(container)
+                .setPositiveButton("Send code", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        emailDialog.setOnShowListener(d -> {
+            Button btnSendCode = emailDialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            btnSendCode.setOnClickListener(v -> {
+                final String targetEmail = etResetEmail.getText().toString().trim();
+                if (!Patterns.EMAIL_ADDRESS.matcher(targetEmail).matches()) {
+                    Toast.makeText(LoginActivity.this, "Please enter a valid email address.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                btnSendCode.setEnabled(false);
+                btnSendCode.setText("Checking...");
+
+                CloudSyncManager.checkUserExistsAsync(LoginActivity.this, targetEmail, (exists, fullName) -> {
+                    if (!exists) {
+                        btnSendCode.setEnabled(true);
+                        btnSendCode.setText("Send code");
+                        Toast.makeText(LoginActivity.this, "No account found for that email.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    final String otp = generateOtp();
+                    btnSendCode.setText("Sending...");
+                    EmailService.sendPasswordResetOtpEmailAsync(LoginActivity.this, targetEmail, fullName, otp, (sent, msg) -> {
+                        btnSendCode.setEnabled(true);
+                        btnSendCode.setText("Send code");
+                        if (sent) {
+                            emailDialog.dismiss();
+                            showResetCodeAndNewPasswordDialog(targetEmail, fullName, otp);
+                        } else {
+                            Toast.makeText(LoginActivity.this, msg, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                });
+            });
+        });
+
+        emailDialog.show();
+    }
+
+    private void showResetCodeAndNewPasswordDialog(final String targetEmail, final String fullName, final String expectedOtp) {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = dpToPx(20);
+        container.setPadding(pad, pad / 2, pad, 0);
+
+        final EditText etCode = new EditText(this);
+        etCode.setHint("6-digit code from email");
+        etCode.setInputType(InputType.TYPE_CLASS_NUMBER);
+        etCode.setSingleLine(true);
+        container.addView(etCode);
+
+        final EditText etNewPass = new EditText(this);
+        etNewPass.setHint("New password (at least 6 characters)");
+        etNewPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        etNewPass.setSingleLine(true);
+        LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp1.topMargin = dpToPx(10);
+        etNewPass.setLayoutParams(lp1);
+        container.addView(etNewPass);
+
+        final EditText etConfirmPass = new EditText(this);
+        etConfirmPass.setHint("Confirm new password");
+        etConfirmPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        etConfirmPass.setSingleLine(true);
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp2.topMargin = dpToPx(10);
+        etConfirmPass.setLayoutParams(lp2);
+        container.addView(etConfirmPass);
+
+        AlertDialog resetDialog = new AlertDialog.Builder(this)
+                .setTitle("Verify & set new password")
+                .setMessage("Enter the 6-digit code sent to " + targetEmail + " along with your new password.")
+                .setView(container)
+                .setCancelable(false)
+                .setPositiveButton("Update password", null)
+                .setNeutralButton("Resend email", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        resetDialog.setOnShowListener(d -> {
+            Button btnUpdate = resetDialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            Button btnResend = resetDialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+
+            btnUpdate.setOnClickListener(v -> {
+                String code = etCode.getText().toString().trim();
+                String newPass = etNewPass.getText().toString().trim();
+                String confirmPass = etConfirmPass.getText().toString().trim();
+
+                if (!code.equals(expectedOtp)) {
+                    Toast.makeText(LoginActivity.this, "That code didn't match. Please check your email.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (newPass.length() < 6) {
+                    Toast.makeText(LoginActivity.this, "Password must be at least 6 characters.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (!newPass.equals(confirmPass)) {
+                    Toast.makeText(LoginActivity.this, "Passwords do not match.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                btnUpdate.setEnabled(false);
+                boolean localUpdated = dbHelper.updatePasswordByEmail(targetEmail, newPass);
+                String newHash = AntaraDatabaseHelper.hashPassword(newPass);
+
+                CloudSyncManager.updatePasswordInCloudAsync(LoginActivity.this, targetEmail, newHash, (ok, msg) -> {
+                    btnUpdate.setEnabled(true);
+                    if (localUpdated || ok) {
+                        resetDialog.dismiss();
+                        etEmail.setText(targetEmail);
+                        etPassword.setText("");
+                        etPassword.requestFocus();
+                        Toast.makeText(LoginActivity.this, "Password updated. You can sign in now.", Toast.LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(LoginActivity.this, "Could not update password. Please try again.", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            });
+
+            btnResend.setOnClickListener(v -> {
+                String newOtp = generateOtp();
+                EmailService.sendPasswordResetOtpEmailAsync(LoginActivity.this, targetEmail, fullName, newOtp, (sent, msg) -> {
+                    if (sent) {
+                        Toast.makeText(LoginActivity.this, "New reset code sent to " + targetEmail, Toast.LENGTH_SHORT).show();
+                        resetDialog.dismiss();
+                        showResetCodeAndNewPasswordDialog(targetEmail, fullName, newOtp);
+                    } else {
+                        Toast.makeText(LoginActivity.this, msg, Toast.LENGTH_LONG).show();
+                    }
+                });
+            });
+        });
+
+        resetDialog.show();
+    }
+
+    private String generateOtp() {
+        return String.valueOf(100000 + new Random().nextInt(900000));
+    }
+
+    private int dpToPx(int dp) {
+        return (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, dp, getResources().getDisplayMetrics());
     }
 }

@@ -42,6 +42,20 @@ public class EmailService {
         sendEmailAsync(context, toEmail, toName, subject, message, otpCode, callback);
     }
 
+    public static void sendPasswordResetOtpEmailAsync(final Context context,
+                                                       final String toEmail,
+                                                       final String toName,
+                                                       final String otpCode,
+                                                       final EmailCallback callback) {
+        final String subject = "Reset your Antara password: " + otpCode;
+        final String message = "Hi " + (toName != null && !toName.trim().isEmpty() ? toName.trim() : "there")
+                + ",\n\nWe received a request to reset your Antara password."
+                + "\n\nYour 6-digit reset code is: " + otpCode
+                + "\n\nIf you didn't ask for this, you can safely ignore this email.";
+
+        sendEmailAsync(context, toEmail, toName, subject, message, otpCode, callback);
+    }
+
     public static void sendEmergencyContactNoticeAsync(final Context context,
                                                        final String contactEmail,
                                                        final String contactName,

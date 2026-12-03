@@ -44,6 +44,74 @@ public class CloudSyncManager {
         void onComplete(boolean success, String message);
     }
 
+    public interface UserExistsCallback {
+        void onResult(boolean exists, String fullName);
+    }
+
+    public static void checkUserExistsAsync(final Context context,
+                                            final String email,
+                                            final UserExistsCallback callback) {
+        final Context appCtx = context.getApplicationContext();
+        final String normEmail = email != null ? email.trim().toLowerCase(Locale.ROOT) : "";
+        EXECUTOR.execute(() -> {
+            AntaraDatabaseHelper dbHelper = new AntaraDatabaseHelper(appCtx);
+            boolean exists = dbHelper.isEmailExists(normEmail);
+            String foundName = "";
+
+            if (!exists && CloudConfig.isConfigured(appCtx) && !normEmail.isEmpty()) {
+                try {
+                    String query = "/rest/v1/antara_users?email=eq."
+                            + URLEncoder.encode(normEmail, "UTF-8")
+                            + "&select=email,full_name";
+                    String resp = httpRequest(appCtx, "GET", query, null, null);
+                    if (resp != null && resp.startsWith("[")) {
+                        JSONArray arr = new JSONArray(resp);
+                        if (arr.length() > 0) {
+                            exists = true;
+                            foundName = arr.getJSONObject(0).optString("full_name", "");
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
+
+            final boolean finalExists = exists;
+            final String finalName = foundName;
+            MAIN_HANDLER.post(() -> {
+                if (callback != null) callback.onResult(finalExists, finalName);
+            });
+        });
+    }
+
+    public static void updatePasswordInCloudAsync(final Context context,
+                                                  final String email,
+                                                  final String newPasswordHash,
+                                                  final SyncCallback callback) {
+        final Context appCtx = context.getApplicationContext();
+        if (!CloudConfig.isConfigured(appCtx) || email == null || email.trim().isEmpty()) {
+            MAIN_HANDLER.post(() -> {
+                if (callback != null) callback.onComplete(false, "Local only");
+            });
+            return;
+        }
+        final String normEmail = email.trim().toLowerCase(Locale.ROOT);
+        EXECUTOR.execute(() -> {
+            boolean ok = false;
+            try {
+                JSONObject body = new JSONObject();
+                body.put("password_hash", newPasswordHash);
+                String path = "/rest/v1/antara_users?email=eq." + URLEncoder.encode(normEmail, "UTF-8");
+                String resp = httpRequest(appCtx, "PATCH", path, body.toString(), "return=minimal");
+                ok = (resp != null);
+            } catch (Exception ignored) {}
+            final boolean finalOk = ok;
+            MAIN_HANDLER.post(() -> {
+                if (callback != null) {
+                    callback.onComplete(finalOk, finalOk ? "Password synced" : "Updated locally");
+                }
+            });
+        });
+    }
+
     public static void sendSignupVerificationEmailAsync(final Context context,
                                                         final String email,
                                                         final String password,

@@ -361,6 +361,18 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
         return exists;
     }
 
+    public boolean updatePasswordByEmail(String email, String newPassword) {
+        if (email == null || email.trim().isEmpty() || newPassword == null || newPassword.isEmpty()) {
+            return false;
+        }
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put(COL_USER_PASSWORD, hashPassword(newPassword));
+        int rows = db.update(TABLE_USERS, cv, COL_USER_EMAIL + "=?",
+                new String[]{email.trim().toLowerCase(Locale.ROOT)});
+        return rows > 0;
+    }
+
     public boolean isEmailVerified(long userId) {
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor c = db.query(TABLE_USERS, new String[]{COL_USER_EMAIL_VERIFIED},
