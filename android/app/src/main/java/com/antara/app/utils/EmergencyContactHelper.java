@@ -146,48 +146,10 @@ public class EmergencyContactHelper {
     }
 
     public static void showEmailServiceNotConfiguredDialog(final Activity activity, final Runnable onSaved) {
-        LinearLayout layout = new LinearLayout(activity);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, 20, activity.getResources().getDisplayMetrics());
-        layout.setPadding(pad, pad / 2, pad, 0);
-
-        final EditText etService = new EditText(activity);
-        etService.setHint("EmailJS Service ID (e.g. service_xxxxxxx)");
-        etService.setText(CloudConfig.getEmailJsServiceId(activity));
-        etService.setSingleLine(true);
-        layout.addView(etService);
-
-        final EditText etTemplate = new EditText(activity);
-        etTemplate.setHint("EmailJS Template ID (e.g. template_xxxxxxx)");
-        etTemplate.setText(CloudConfig.getEmailJsTemplateId(activity));
-        etTemplate.setSingleLine(true);
-        layout.addView(etTemplate);
-
-        final EditText etPublicKey = new EditText(activity);
-        etPublicKey.setHint("EmailJS Public Key");
-        etPublicKey.setText(CloudConfig.getEmailJsPublicKey(activity));
-        etPublicKey.setSingleLine(true);
-        layout.addView(etPublicKey);
-
         new AlertDialog.Builder(activity)
-                .setTitle("Email service setup required")
-                .setMessage("To send real verification codes via email, enter your free EmailJS credentials (from emailjs.com):")
-                .setView(layout)
-                .setPositiveButton("Save & send email", (dialog, which) -> {
-                    CloudConfig.saveEmailJsConfig(
-                            activity,
-                            etService.getText().toString(),
-                            etTemplate.getText().toString(),
-                            etPublicKey.getText().toString()
-                    );
-                    if (CloudConfig.isEmailJsConfigured(activity) && onSaved != null) {
-                        onSaved.run();
-                    } else {
-                        Toast.makeText(activity, "Please fill all 3 EmailJS fields.", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("Cancel", null)
+                .setTitle("Verification unavailable")
+                .setMessage("Email verification service is temporarily unavailable. Please try again later.")
+                .setPositiveButton("OK", null)
                 .show();
     }
 

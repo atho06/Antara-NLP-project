@@ -20,7 +20,6 @@ import com.antara.app.data.CloudConfig;
 import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.DraftSessionManager;
 import com.antara.app.data.SessionManager;
-import com.antara.app.nlp.LlmConfig;
 import com.antara.app.utils.EmergencyContactHelper;
 import com.antara.app.utils.EvaluatorDashboardHelper;
 import com.antara.app.utils.ThemeHelper;
@@ -36,7 +35,6 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView btnLogout;
     private TextView btnDeleteAccount;
     private TextView tvCloudSyncStatus;
-    private TextView tvAiCompanionStatus;
 
     private TextView badgeLight, badgeDark, badgePastel, badgeSystem;
 
@@ -72,7 +70,6 @@ public class SettingsActivity extends AppCompatActivity {
         btnLogout = findViewById(R.id.btn_settings_logout);
         btnDeleteAccount = findViewById(R.id.btn_settings_delete_account);
         tvCloudSyncStatus = findViewById(R.id.tv_cloud_sync_status);
-        tvAiCompanionStatus = findViewById(R.id.tv_ai_companion_status);
 
         badgeLight = findViewById(R.id.badge_theme_light);
         badgeDark = findViewById(R.id.badge_theme_dark);
@@ -82,16 +79,10 @@ public class SettingsActivity extends AppCompatActivity {
         setupAtmosphereSelector();
         setupBottomNav();
         updateCloudSyncStatusLabel();
-        updateAiCompanionStatusLabel();
 
         View rowCycle = findViewById(R.id.row_settings_cycle);
         if (rowCycle != null) {
             rowCycle.setOnClickListener(v -> showCycleSelectionDialog());
-        }
-
-        View rowAiCompanion = findViewById(R.id.row_ai_companion);
-        if (rowAiCompanion != null) {
-            rowAiCompanion.setOnClickListener(v -> showAiCompanionDialog());
         }
 
         View rowCloudSync = findViewById(R.id.row_cloud_sync);
@@ -217,141 +208,22 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
-    private void updateAiCompanionStatusLabel() {
-        if (tvAiCompanionStatus == null) return;
-        if (LlmConfig.isConfigured(this)) {
-            String p = LlmConfig.getProvider(this).toUpperCase();
-            tvAiCompanionStatus.setText("Active: " + p + " (PII-scrubbed, no fallback)");
-        } else {
-            tvAiCompanionStatus.setText("Not configured · Tap to add free Groq or Gemini key");
-        }
-    }
-
-    private void showAiCompanionDialog() {
-        final String[] providers = new String[]{"Groq (Free API)", "Google Gemini (Free API)", "Self-hosted Ollama"};
-        final String[] providerKeys = new String[]{LlmConfig.PROVIDER_GROQ, LlmConfig.PROVIDER_GEMINI, LlmConfig.PROVIDER_OLLAMA};
-
-        String currentProv = LlmConfig.getProvider(this);
-        int selectedIdx = 0;
-        for (int i = 0; i < providerKeys.length; i++) {
-            if (providerKeys[i].equals(currentProv)) {
-                selectedIdx = i;
-                break;
-            }
-        }
-        final int[] chosen = new int[]{selectedIdx};
-
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = dpToPx(20);
-        layout.setPadding(pad, dpToPx(8), pad, 0);
-
-        final android.widget.Spinner spnProvider = new android.widget.Spinner(this);
-        android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_dropdown_item, providers);
-        spnProvider.setAdapter(adapter);
-        spnProvider.setSelection(selectedIdx);
-        layout.addView(spnProvider);
-
-        final EditText etApiKey = new EditText(this);
-        etApiKey.setHint("API Key (for Groq or Gemini)");
-        etApiKey.setText(LlmConfig.getApiKey(this));
-        etApiKey.setSingleLine(true);
-        layout.addView(etApiKey);
-
-        final EditText etEndpoint = new EditText(this);
-        etEndpoint.setHint("Ollama URL (only if using Ollama, e.g. https://.../v1/chat/completions)");
-        etEndpoint.setText(LlmConfig.getEndpoint(this));
-        etEndpoint.setSingleLine(true);
-        layout.addView(etEndpoint);
-
-        new AlertDialog.Builder(this)
-                .setTitle("AI companion setup")
-                .setMessage("Names, emails, and phone numbers are scrubbed on-device before sending. Your account & journal stay on your phone.")
-                .setView(layout)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    String prov = providerKeys[spnProvider.getSelectedItemPosition()];
-                    String key = etApiKey.getText().toString().trim();
-                    String endpoint = etEndpoint.getText().toString().trim();
-                    LlmConfig.saveConfig(SettingsActivity.this, prov, key, endpoint);
-                    updateAiCompanionStatusLabel();
-                    Toast.makeText(SettingsActivity.this, "AI companion settings saved.", Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
     private void updateCloudSyncStatusLabel() {
         if (tvCloudSyncStatus == null) return;
-        String status = CloudConfig.isConfigured(this)
-                ? "Cloud sync connected"
-                : "Local SQLite active";
-        if (CloudConfig.isEmailJsConfigured(this)) {
-            status += " · EmailJS active";
+        if (CloudConfig.isConfigured(this)) {
+            tvCloudSyncStatus.setText("Saved on this device · Cloud backup active (tap to sync)");
         } else {
-            status += " · Tap to set up EmailJS / Cloud";
+            tvCloudSyncStatus.setText("Reflections are stored locally on this device");
         }
-        tvCloudSyncStatus.setText(status);
     }
 
     private void showCloudSyncDialog() {
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = dpToPx(20);
-        layout.setPadding(pad, dpToPx(8), pad, 0);
-
-        final EditText etUrl = new EditText(this);
-        etUrl.setHint("Supabase Project URL (optional)");
-        etUrl.setText(CloudConfig.getSupabaseUrl(this));
-        etUrl.setSingleLine(true);
-        layout.addView(etUrl);
-
-        final EditText etKey = new EditText(this);
-        etKey.setHint("Supabase Anon Key (optional)");
-        etKey.setText(CloudConfig.getSupabaseKey(this));
-        etKey.setSingleLine(true);
-        layout.addView(etKey);
-
-        final EditText etEjsService = new EditText(this);
-        etEjsService.setHint("EmailJS Service ID (for real verification emails)");
-        etEjsService.setText(CloudConfig.getEmailJsServiceId(this));
-        etEjsService.setSingleLine(true);
-        layout.addView(etEjsService);
-
-        final EditText etEjsTemplate = new EditText(this);
-        etEjsTemplate.setHint("EmailJS Template ID");
-        etEjsTemplate.setText(CloudConfig.getEmailJsTemplateId(this));
-        etEjsTemplate.setSingleLine(true);
-        layout.addView(etEjsTemplate);
-
-        final EditText etEjsPublic = new EditText(this);
-        etEjsPublic.setHint("EmailJS Public Key");
-        etEjsPublic.setText(CloudConfig.getEmailJsPublicKey(this));
-        etEjsPublic.setSingleLine(true);
-        layout.addView(etEjsPublic);
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                .setTitle("Email & cloud setup")
-                .setMessage("Configure EmailJS (emailjs.com) to send real verification codes & emergency contact emails, and optionally Supabase for cloud backup.")
-                .setView(layout)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    CloudConfig.saveConfig(SettingsActivity.this,
-                            etUrl.getText().toString().trim(),
-                            etKey.getText().toString().trim());
-                    CloudConfig.saveEmailJsConfig(SettingsActivity.this,
-                            etEjsService.getText().toString().trim(),
-                            etEjsTemplate.getText().toString().trim(),
-                            etEjsPublic.getText().toString().trim());
-                    updateCloudSyncStatusLabel();
-                    if (CloudConfig.isConfigured(SettingsActivity.this)) {
-                        CloudSyncManager.syncUserNowAsync(SettingsActivity.this, sessionManager.getUserId(), (ok, msg) ->
-                                Toast.makeText(SettingsActivity.this, msg, Toast.LENGTH_SHORT).show());
-                    } else {
-                        Toast.makeText(SettingsActivity.this, "Settings saved.", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("Cancel", null);
-        builder.show();
+        if (CloudConfig.isConfigured(this)) {
+            CloudSyncManager.syncUserNowAsync(SettingsActivity.this, sessionManager.getUserId(), (ok, msg) ->
+                    Toast.makeText(SettingsActivity.this, msg, Toast.LENGTH_SHORT).show());
+        } else {
+            Toast.makeText(SettingsActivity.this, "Your reflections are stored privately on this device.", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void loadProfileData() {

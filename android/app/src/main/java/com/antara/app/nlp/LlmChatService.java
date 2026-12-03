@@ -23,7 +23,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Privacy-preserving LLM chat client for Antara.
+ * Privacy-preserving Gemini chat client for Antara.
  * - Scrubs all PII on-device via PiiScrubber before sending.
  * - Sends only the last 6 anonymized turns + focus topic + optional cycle context.
  * - Never attaches user ID, email, or journal history.
@@ -57,10 +57,11 @@ public class LlmChatService {
                                           final String trustedContactName,
                                           final Callback callback) {
         final Context appCtx = context.getApplicationContext();
-        if (!LlmConfig.isConfigured(appCtx)) {
+        final String apiKey = LlmConfig.getApiKey(appCtx);
+        if (apiKey.isEmpty()) {
             MAIN_HANDLER.post(() -> {
                 if (callback != null) {
-                    callback.onError("AI companion is not configured yet. Add a free Groq or Gemini API key in Settings → AI Companion.");
+                    callback.onError("Antara's reflection assistant is temporarily unavailable. Please try again later.");
                 }
             });
             return;
@@ -76,24 +77,10 @@ public class LlmChatService {
         }
 
         final String systemPrompt = buildSystemPrompt(category, menstrualPhase);
-        final String provider = LlmConfig.getProvider(appCtx);
-        final String apiKey = LlmConfig.getApiKey(appCtx);
-        final String customEndpoint = LlmConfig.getEndpoint(appCtx);
 
         EXECUTOR.execute(() -> {
             try {
-                String rawContent;
-                if (LlmConfig.PROVIDER_GEMINI.equals(provider)) {
-                    rawContent = callGemini(apiKey, systemPrompt, recentScrubbed);
-                } else if (LlmConfig.PROVIDER_OLLAMA.equals(provider)) {
-                    rawContent = callOpenAiCompatible(customEndpoint, apiKey, "llama3.1", systemPrompt, recentScrubbed);
-                } else {
-                    String url = customEndpoint.isEmpty()
-                            ? "https://api.groq.com/openai/v1/chat/completions"
-                            : customEndpoint;
-                    rawContent = callOpenAiCompatible(url, apiKey, "llama-3.3-70b-versatile", systemPrompt, recentScrubbed);
-                }
-
+                String rawContent = callGemini(apiKey, systemPrompt, recentScrubbed);
                 if (rawContent == null || rawContent.trim().isEmpty()) {
                     postError(callback, "Couldn't reach Antara's reflection assistant right now. Please check your internet and try again.");
                     return;
@@ -129,58 +116,6 @@ public class LlmChatService {
         sb.append("Return ONLY valid JSON with this exact format: ");
         sb.append("{\"reply\": \"your empathetic response\", \"options\": [\"short option 1\", \"short option 2\", \"short option 3\"]}");
         return sb.toString();
-    }
-
-    private static String callOpenAiCompatible(String endpointUrl,
-                                               String apiKey,
-                                               String model,
-                                               String systemPrompt,
-                                               List<ChatMessage> messages) throws Exception {
-        JSONObject body = new JSONObject();
-        body.put("model", model);
-        body.put("temperature", 0.7);
-        body.put("max_tokens", 300);
-
-        JSONArray msgArr = new JSONArray();
-        JSONObject sysObj = new JSONObject();
-        sysObj.put("role", "system");
-        sysObj.put("content", systemPrompt);
-        msgArr.put(sysObj);
-
-        for (ChatMessage m : messages) {
-            JSONObject obj = new JSONObject();
-            obj.put("role", m.isUser() ? "user" : "assistant");
-            obj.put("content", m.getText());
-            msgArr.put(obj);
-        }
-        body.put("messages", msgArr);
-
-        HttpURLConnection conn = (HttpURLConnection) new URL(endpointUrl).openConnection();
-        try {
-            conn.setRequestMethod("POST");
-            conn.setConnectTimeout(12000);
-            conn.setReadTimeout(15000);
-            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            if (apiKey != null && !apiKey.isEmpty()) {
-                conn.setRequestProperty("Authorization", "Bearer " + apiKey);
-            }
-            conn.setDoOutput(true);
-            try (OutputStream os = conn.getOutputStream()) {
-                os.write(body.toString().getBytes(StandardCharsets.UTF_8));
-            }
-
-            int code = conn.getResponseCode();
-            if (code < 200 || code >= 300) return null;
-
-            String resp = readStream(conn.getInputStream());
-            JSONObject root = new JSONObject(resp);
-            return root.getJSONArray("choices")
-                    .getJSONObject(0)
-                    .getJSONObject("message")
-                    .getString("content");
-        } finally {
-            conn.disconnect();
-        }
     }
 
     private static String callGemini(String apiKey,
@@ -235,7 +170,6 @@ public class LlmChatService {
 
     private static LlmReply parseLlmJson(String raw) {
         String trimmed = raw.trim();
-        // Strip markdown code fences if present
         if (trimmed.startsWith("```")) {
             int firstNewline = trimmed.indexOf('\n');
             if (firstNewline != -1) {

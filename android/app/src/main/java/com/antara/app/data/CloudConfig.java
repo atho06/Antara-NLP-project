@@ -3,19 +3,21 @@ package com.antara.app.data;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.antara.app.BuildConfig;
+
 /**
  * Cloud & Email configuration for optional Supabase sync and EmailJS email delivery.
  */
 public class CloudConfig {
 
-    // Optional build-time defaults for Supabase
-    public static final String DEFAULT_SUPABASE_URL = "";
-    public static final String DEFAULT_SUPABASE_ANON_KEY = "";
+    // Optional build-time defaults injected via BuildConfig (from GitHub Secrets / local.properties)
+    public static final String DEFAULT_SUPABASE_URL = BuildConfig.SUPABASE_URL;
+    public static final String DEFAULT_SUPABASE_ANON_KEY = BuildConfig.SUPABASE_ANON_KEY;
 
     // Optional build-time defaults for EmailJS (free Gmail/Outlook email sending)
-    public static final String DEFAULT_EMAILJS_SERVICE_ID = "";
-    public static final String DEFAULT_EMAILJS_TEMPLATE_ID = "";
-    public static final String DEFAULT_EMAILJS_PUBLIC_KEY = "";
+    public static final String DEFAULT_EMAILJS_SERVICE_ID = BuildConfig.EMAILJS_SERVICE_ID;
+    public static final String DEFAULT_EMAILJS_TEMPLATE_ID = BuildConfig.EMAILJS_TEMPLATE_ID;
+    public static final String DEFAULT_EMAILJS_PUBLIC_KEY = BuildConfig.EMAILJS_PUBLIC_KEY;
 
     private static final String PREFS = "antara_cloud_config";
     private static final String KEY_URL = "supabase_url";

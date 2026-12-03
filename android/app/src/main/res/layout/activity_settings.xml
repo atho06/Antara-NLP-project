@@ -459,34 +459,11 @@
                     android:text="Add support contact" />
             </LinearLayout>
 
-            <!-- Privacy, AI Companion, Cloud Backup, Feedback, About & Sign out Card -->
+            <!-- Privacy, Cloud Backup, Feedback, About & Sign out Card -->
             <LinearLayout
                 style="@style/Antara.Card"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="24dp">
-
-                <TextView
-                    android:id="@+id/row_ai_companion"
-                    style="@style/Antara.Text.Subtitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:paddingTop="4dp"
-                    android:paddingBottom="4dp"
-                    android:text="AI companion (Groq / Gemini / Ollama)" />
-
-                <TextView
-                    android:id="@+id/tv_ai_companion_status"
-                    style="@style/Antara.Text.Caption"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Not configured · Tap to add free API key" />
-
-                <View
-                    style="@style/Antara.Divider"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="12dp" />
 
                 <TextView
                     android:id="@+id/row_cloud_sync"
@@ -495,16 +472,18 @@
                     android:layout_height="wrap_content"
                     android:clickable="true"
                     android:focusable="true"
+                    android:minHeight="48dp"
+                    android:gravity="center_vertical"
                     android:paddingTop="4dp"
                     android:paddingBottom="4dp"
-                    android:text="Cloud backup &amp; local database" />
+                    android:text="Storage &amp; backup" />
 
                 <TextView
                     android:id="@+id/tv_cloud_sync_status"
                     style="@style/Antara.Text.Caption"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Local SQLite active · Tap to configure optional cloud sync" />
+                    android:text="Reflections are stored locally on this device" />
 
                 <View
                     style="@style/Antara.Divider"

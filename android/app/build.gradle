@@ -2,9 +2,25 @@ plugins {
     id 'com.android.application'
 }
 
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+def geminiKey = System.getenv('GEMINI_API_KEY') ?: localProps.getProperty('GEMINI_API_KEY', '')
+def supabaseUrl = System.getenv('SUPABASE_URL') ?: localProps.getProperty('SUPABASE_URL', '')
+def supabaseKey = System.getenv('SUPABASE_ANON_KEY') ?: localProps.getProperty('SUPABASE_ANON_KEY', '')
+def ejsService = System.getenv('EMAILJS_SERVICE_ID') ?: localProps.getProperty('EMAILJS_SERVICE_ID', '')
+def ejsTemplate = System.getenv('EMAILJS_TEMPLATE_ID') ?: localProps.getProperty('EMAILJS_TEMPLATE_ID', '')
+def ejsPublic = System.getenv('EMAILJS_PUBLIC_KEY') ?: localProps.getProperty('EMAILJS_PUBLIC_KEY', '')
+
 android {
     namespace 'com.antara.app'
     compileSdk 35
+
+    buildFeatures {
+        buildConfig true
+    }
 
     defaultConfig {
         applicationId 'com.antara.app'
@@ -12,6 +28,12 @@ android {
         targetSdk 34
         versionCode 4
         versionName '1.3'
+        buildConfigField "String", "GEMINI_API_KEY", "\"${geminiKey}\""
+        buildConfigField "String", "SUPABASE_URL", "\"${supabaseUrl}\""
+        buildConfigField "String", "SUPABASE_ANON_KEY", "\"${supabaseKey}\""
+        buildConfigField "String", "EMAILJS_SERVICE_ID", "\"${ejsService}\""
+        buildConfigField "String", "EMAILJS_TEMPLATE_ID", "\"${ejsTemplate}\""
+        buildConfigField "String", "EMAILJS_PUBLIC_KEY", "\"${ejsPublic}\""
     }
 
     signingConfigs {
