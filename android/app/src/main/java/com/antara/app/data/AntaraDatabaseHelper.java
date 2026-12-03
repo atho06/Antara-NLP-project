@@ -374,6 +374,24 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
         return verified;
     }
 
+    // Permanently delete a user and all associated local data
+    public boolean deleteUserAccount(long userId) {
+        if (userId <= 0) return false;
+        SQLiteDatabase db = this.getWritableDatabase();
+        String[] args = new String[]{String.valueOf(userId)};
+        db.beginTransaction();
+        try {
+            db.delete(TABLE_SESSION_MESSAGES, COL_MSG_USER_ID + "=?", args);
+            db.delete(TABLE_SESSIONS, COL_SESS_USER_ID + "=?", args);
+            db.delete(TABLE_FEEDBACK, COL_FEEDBACK_USER_ID + "=?", args);
+            int rows = db.delete(TABLE_USERS, COL_USER_ID + "=?", args);
+            db.setTransactionSuccessful();
+            return rows > 0;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
     // Save Session Record (with optional emotionsLog)
     public long saveSession(long userId, int durationMinutes, String category, 
                             String dominantEmotion, String summary, int exchangesCount) {

@@ -284,6 +284,22 @@ public class CloudSyncManager {
         });
     }
 
+    public static void deleteUserFromCloudAsync(final Context context, final String email) {
+        if (email == null || email.trim().isEmpty()) return;
+        final Context appCtx = context.getApplicationContext();
+        if (!CloudConfig.isConfigured(appCtx)) return;
+        final String normEmail = email.trim().toLowerCase(Locale.ROOT);
+        EXECUTOR.execute(() -> {
+            try {
+                String encoded = URLEncoder.encode(normEmail, "UTF-8");
+                httpRequest(appCtx, "DELETE", "/rest/v1/antara_session_messages?user_email=eq." + encoded, null, null);
+                httpRequest(appCtx, "DELETE", "/rest/v1/antara_sessions?user_email=eq." + encoded, null, null);
+                httpRequest(appCtx, "DELETE", "/rest/v1/antara_users?email=eq." + encoded, null, null);
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
     private static boolean pushUserAndSessionsInternal(Context ctx, AntaraDatabaseHelper dbHelper, long userId) {
         try {
             AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);

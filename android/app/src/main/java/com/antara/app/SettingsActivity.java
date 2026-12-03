@@ -18,6 +18,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.data.CloudConfig;
 import com.antara.app.data.CloudSyncManager;
+import com.antara.app.data.DraftSessionManager;
 import com.antara.app.data.SessionManager;
 import com.antara.app.nlp.LlmConfig;
 import com.antara.app.utils.EmergencyContactHelper;
@@ -33,6 +34,7 @@ public class SettingsActivity extends AppCompatActivity {
     private Button btnEditProfile, btnEditContact;
     private TextView tvCurrentCycle;
     private TextView btnLogout;
+    private TextView btnDeleteAccount;
     private TextView tvCloudSyncStatus;
     private TextView tvAiCompanionStatus;
 
@@ -68,6 +70,7 @@ public class SettingsActivity extends AppCompatActivity {
         btnEditContact = findViewById(R.id.btn_edit_contact);
         tvCurrentCycle = findViewById(R.id.tv_current_cycle);
         btnLogout = findViewById(R.id.btn_settings_logout);
+        btnDeleteAccount = findViewById(R.id.btn_settings_delete_account);
         tvCloudSyncStatus = findViewById(R.id.tv_cloud_sync_status);
         tvAiCompanionStatus = findViewById(R.id.tv_ai_companion_status);
 
@@ -125,6 +128,32 @@ public class SettingsActivity extends AppCompatActivity {
                 finish();
             });
         }
+
+        if (btnDeleteAccount != null) {
+            btnDeleteAccount.setOnClickListener(v -> showDeleteAccountDialog());
+        }
+    }
+
+    private void showDeleteAccountDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete your account?")
+                .setMessage("This will permanently erase your profile, saved reflections, chat transcripts, streak, and emergency contact. If you sign in again later, you'll start completely fresh.\n\nThis cannot be undone.")
+                .setPositiveButton("Delete permanently", (dialog, which) -> {
+                    long userId = sessionManager.getUserId();
+                    String email = sessionManager.getUserEmail();
+                    CloudSyncManager.deleteUserFromCloudAsync(SettingsActivity.this, email);
+                    DraftSessionManager.clearDraft(SettingsActivity.this, userId);
+                    dbHelper.deleteUserAccount(userId);
+                    sessionManager.logout();
+
+                    Toast.makeText(SettingsActivity.this, "Account and all data deleted.", Toast.LENGTH_SHORT).show();
+                    Intent intent = new Intent(SettingsActivity.this, LoginActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    finish();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void setupAtmosphereSelector() {
