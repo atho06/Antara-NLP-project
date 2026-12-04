@@ -20,6 +20,7 @@ import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.EmailService;
 import com.antara.app.data.SessionManager;
 import com.antara.app.utils.EmergencyContactHelper;
+import com.antara.app.utils.PasswordToggleHelper;
 import com.antara.app.utils.ThemeHelper;
 
 import java.util.Random;
@@ -44,6 +45,7 @@ public class RegisterActivity extends AppCompatActivity {
         etName = findViewById(R.id.et_reg_name);
         etEmail = findViewById(R.id.et_reg_email);
         etPassword = findViewById(R.id.et_reg_password);
+        PasswordToggleHelper.attach(etPassword, findViewById(R.id.btn_reg_toggle_password));
         etPhone = findViewById(R.id.et_reg_phone);
         etContactName = findViewById(R.id.et_reg_contact_name);
         etContactPhone = findViewById(R.id.et_reg_contact_phone);

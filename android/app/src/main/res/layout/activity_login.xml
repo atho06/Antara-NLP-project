@@ -57,13 +57,30 @@
                 android:labelFor="@id/et_login_password"
                 android:text="Password" />
 
-            <EditText
-                android:id="@+id/et_login_password"
-                style="@style/Antara.Input"
-                android:layout_marginTop="@dimen/space_s"
-                android:autofillHints="password"
-                android:hint="Enter your password"
-                android:inputType="textPassword" />
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s">
+
+                <EditText
+                    android:id="@+id/et_login_password"
+                    style="@style/Antara.Input"
+                    android:layout_marginTop="0dp"
+                    android:paddingEnd="48dp"
+                    android:autofillHints="password"
+                    android:hint="Enter your password"
+                    android:inputType="textPassword" />
+
+                <ImageButton
+                    android:id="@+id/btn_login_toggle_password"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="end|center_vertical"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Show password"
+                    android:src="@drawable/ic_visibility" />
+
+            </FrameLayout>
 
             <Button
                 android:id="@+id/btn_login_forgot"

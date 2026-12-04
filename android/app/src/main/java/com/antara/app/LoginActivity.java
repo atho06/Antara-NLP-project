@@ -18,6 +18,7 @@ import com.antara.app.data.CloudConfig;
 import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.EmailService;
 import com.antara.app.data.SessionManager;
+import com.antara.app.utils.PasswordToggleHelper;
 import com.antara.app.utils.ThemeHelper;
 
 import java.util.Random;
@@ -42,6 +43,7 @@ public class LoginActivity extends AppCompatActivity {
 
         etEmail = findViewById(R.id.et_login_email);
         etPassword = findViewById(R.id.et_login_password);
+        PasswordToggleHelper.attach(etPassword, findViewById(R.id.btn_login_toggle_password));
         btnSubmit = findViewById(R.id.btn_login_submit);
         btnForgot = findViewById(R.id.btn_login_forgot);
         tvRegister = findViewById(R.id.tv_login_register);
@@ -173,21 +175,23 @@ public class LoginActivity extends AppCompatActivity {
         etNewPass.setHint("New password (at least 6 characters)");
         etNewPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         etNewPass.setSingleLine(true);
+        android.widget.FrameLayout newPassWrap = PasswordToggleHelper.wrapWithToggle(this, etNewPass);
         LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp1.topMargin = dpToPx(10);
-        etNewPass.setLayoutParams(lp1);
-        container.addView(etNewPass);
+        newPassWrap.setLayoutParams(lp1);
+        container.addView(newPassWrap);
 
         final EditText etConfirmPass = new EditText(this);
         etConfirmPass.setHint("Confirm new password");
         etConfirmPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         etConfirmPass.setSingleLine(true);
+        android.widget.FrameLayout confirmPassWrap = PasswordToggleHelper.wrapWithToggle(this, etConfirmPass);
         LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp2.topMargin = dpToPx(10);
-        etConfirmPass.setLayoutParams(lp2);
-        container.addView(etConfirmPass);
+        confirmPassWrap.setLayoutParams(lp2);
+        container.addView(confirmPassWrap);
 
         AlertDialog resetDialog = new AlertDialog.Builder(this)
                 .setTitle("Verify & set new password")

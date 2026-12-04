@@ -36,7 +36,7 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView btnDeleteAccount;
     private TextView tvCloudSyncStatus;
 
-    private TextView badgeLight, badgeDark, badgePastel, badgeSystem;
+    private TextView badgeLight, badgeDark;
 
     private SessionManager sessionManager;
     private AntaraDatabaseHelper dbHelper;
@@ -73,8 +73,6 @@ public class SettingsActivity extends AppCompatActivity {
 
         badgeLight = findViewById(R.id.badge_theme_light);
         badgeDark = findViewById(R.id.badge_theme_dark);
-        badgePastel = findViewById(R.id.badge_theme_pastel);
-        badgeSystem = findViewById(R.id.badge_theme_system);
 
         setupAtmosphereSelector();
         setupBottomNav();
@@ -150,13 +148,9 @@ public class SettingsActivity extends AppCompatActivity {
     private void setupAtmosphereSelector() {
         View rowLight = findViewById(R.id.row_theme_light);
         View rowDark = findViewById(R.id.row_theme_dark);
-        View rowPastel = findViewById(R.id.row_theme_pastel);
-        View rowSystem = findViewById(R.id.row_theme_system);
 
         if (rowLight != null) rowLight.setOnClickListener(v -> selectAtmosphere(ThemeHelper.THEME_LIGHT));
         if (rowDark != null) rowDark.setOnClickListener(v -> selectAtmosphere(ThemeHelper.THEME_DARK));
-        if (rowPastel != null) rowPastel.setOnClickListener(v -> selectAtmosphere(ThemeHelper.THEME_SOFT_PASTEL));
-        if (rowSystem != null) rowSystem.setOnClickListener(v -> selectAtmosphere(ThemeHelper.THEME_SYSTEM));
 
         updateThemeBadges();
     }
@@ -177,8 +171,6 @@ public class SettingsActivity extends AppCompatActivity {
         int current = ThemeHelper.getSavedTheme(this);
         if (badgeLight != null) badgeLight.setVisibility(current == ThemeHelper.THEME_LIGHT ? View.VISIBLE : View.GONE);
         if (badgeDark != null) badgeDark.setVisibility(current == ThemeHelper.THEME_DARK ? View.VISIBLE : View.GONE);
-        if (badgePastel != null) badgePastel.setVisibility(current == ThemeHelper.THEME_SOFT_PASTEL ? View.VISIBLE : View.GONE);
-        if (badgeSystem != null) badgeSystem.setVisibility(current == ThemeHelper.THEME_SYSTEM ? View.VISIBLE : View.GONE);
     }
 
     private void setupBottomNav() {

@@ -74,39 +74,6 @@
         <item name="antaraRipple">@color/theme_dark_ripple</item>
     </style>
 
-    <!-- Theme.Antara.SoftPastel (Approved Soft Pastel Lavender/Ivory/Plum) -->
-    <style name="Theme.Antara.SoftPastel" parent="Theme.Antara.Base">
-        <item name="colorPrimary">@color/theme_pastel_primary</item>
-        <item name="colorPrimaryDark">#5E4484</item>
-        <item name="colorOnPrimary">@color/theme_pastel_on_primary</item>
-        <item name="colorSurface">@color/theme_pastel_surface</item>
-        <item name="colorOnSurface">@color/theme_pastel_text_primary</item>
-        <item name="android:colorBackground">@color/theme_pastel_bg</item>
-        <item name="android:windowBackground">@color/theme_pastel_bg</item>
-        <item name="android:statusBarColor">@color/theme_pastel_bg</item>
-        <item name="android:navigationBarColor">@color/theme_pastel_bg</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:textColorPrimary">@color/theme_pastel_text_primary</item>
-        <item name="android:textColorSecondary">@color/theme_pastel_text_secondary</item>
-        <item name="android:textColorHint">@color/theme_pastel_text_muted</item>
-
-        <item name="antaraBackground">@color/theme_pastel_bg</item>
-        <item name="antaraSurface">@color/theme_pastel_surface</item>
-        <item name="antaraPanelSage">@color/theme_pastel_panel_sage</item>
-        <item name="antaraPanelReminder">@color/theme_pastel_panel_reminder</item>
-        <item name="antaraPrimary">@color/theme_pastel_primary</item>
-        <item name="antaraOnPrimary">@color/theme_pastel_on_primary</item>
-        <item name="antaraTextPrimary">@color/theme_pastel_text_primary</item>
-        <item name="antaraTextSecondary">@color/theme_pastel_text_secondary</item>
-        <item name="antaraTextMuted">@color/theme_pastel_text_muted</item>
-        <item name="antaraBorder">@color/theme_pastel_border</item>
-        <item name="antaraRingColor">@color/theme_pastel_ring</item>
-        <item name="antaraActiveNav">@color/theme_pastel_primary</item>
-        <item name="antaraInactiveNav">@color/theme_pastel_text_muted</item>
-        <item name="antaraInputBg">@color/theme_pastel_input_bg</item>
-        <item name="antaraRipple">@color/theme_pastel_ripple</item>
-    </style>
-
     <!-- Default Theme is Light -->
     <style name="Theme.Antara" parent="Theme.Antara.Light" />
 </resources>

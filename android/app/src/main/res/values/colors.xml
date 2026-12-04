@@ -64,21 +64,6 @@
     <color name="theme_dark_input_bg">#14101A</color>
     <color name="theme_dark_ripple">#33B795E0</color>
 
-    <!-- Soft Pastel Theme -->
-    <color name="theme_pastel_bg">#F3EFFA</color>
-    <color name="theme_pastel_surface">#FDFBF7</color>
-    <color name="theme_pastel_panel_sage">#E9E2F5</color>
-    <color name="theme_pastel_panel_reminder">#E9E2F5</color>
-    <color name="theme_pastel_primary">#7E60A8</color>
-    <color name="theme_pastel_on_primary">#FFFFFF</color>
-    <color name="theme_pastel_text_primary">#2B2038</color>
-    <color name="theme_pastel_text_secondary">#6C5F7D</color>
-    <color name="theme_pastel_text_muted">#8B7E9B</color>
-    <color name="theme_pastel_border">#DFD6EC</color>
-    <color name="theme_pastel_ring">#C5B0E3</color>
-    <color name="theme_pastel_input_bg">#EFEAF8</color>
-    <color name="theme_pastel_ripple">#1F7E60A8</color>
-
     <!-- Reflection bubble aliases -->
     <color name="bot_bubble">#EEE8F7</color>
     <color name="bot_bubble_text">#292332</color>

@@ -324,67 +324,6 @@
                         android:text="Selected"
                         android:visibility="gone" />
                 </LinearLayout>
-
-                <!-- Soft Pastel Option -->
-                <LinearLayout
-                    android:id="@+id/row_theme_pastel"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:background="@drawable/bg_list_row"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <View
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:background="@drawable/bg_swatch_pastel" />
-
-                    <TextView
-                        style="@style/Antara.Text.BodyStrong"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:text="Soft pastel" />
-
-                    <TextView
-                        android:id="@+id/badge_theme_pastel"
-                        style="@style/Antara.Text.Accent"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Selected"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <!-- Follow Device System Setting Option -->
-                <LinearLayout
-                    android:id="@+id/row_theme_system"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:minHeight="48dp"
-                    android:background="@drawable/bg_list_row"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        style="@style/Antara.Text.Small"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Match device light / dark setting" />
-
-                    <TextView
-                        android:id="@+id/badge_theme_system"
-                        style="@style/Antara.Text.Accent"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Selected"
-                        android:visibility="gone" />
-                </LinearLayout>
             </LinearLayout>
 
             <!-- Cycle & Rhythm Card -->
