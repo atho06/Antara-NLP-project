@@ -255,7 +255,8 @@ public class ChatActivity extends AppCompatActivity {
         int padV = dpToPx(10);
         int marginEnd = dpToPx(8);
 
-        for (final String option : options) {
+        for (int idx = 0; idx < options.size(); idx++) {
+            final String option = options.get(idx);
             TextView btn = new TextView(this);
             btn.setText(option);
             btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -279,7 +280,16 @@ public class ChatActivity extends AppCompatActivity {
                 }
             });
 
+            btn.setAlpha(0f);
+            btn.setTranslationY(14f);
             layoutOptions.addView(btn);
+            btn.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setStartDelay(idx * 45L)
+                    .setDuration(220)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                    .start();
         }
 
         scrollOptions.post(new Runnable() {
@@ -476,8 +486,10 @@ public class ChatActivity extends AppCompatActivity {
         String userName = sessionManager.getUserName();
 
         btnSend.setEnabled(false);
-        btnSend.setText("Listening...");
+        btnSend.setAlpha(0.6f);
         layoutOptionsContainer.setVisibility(View.GONE);
+        chatAdapter.setTyping(true);
+        rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
 
         LlmChatService.generateReplyAsync(
                 this,
@@ -491,7 +503,8 @@ public class ChatActivity extends AppCompatActivity {
                     public void onSuccess(LlmChatService.LlmReply reply) {
                         if (isFinishing() || isSessionFinished) return;
                         btnSend.setEnabled(true);
-                        btnSend.setText("Send message");
+                        btnSend.setAlpha(1.0f);
+                        chatAdapter.setTyping(false);
 
                         messageList.add(new ChatMessage(reply.replyText, false));
                         chatAdapter.notifyLastMessageInserted();
@@ -504,7 +517,8 @@ public class ChatActivity extends AppCompatActivity {
                     public void onError(String errorMessage) {
                         if (isFinishing() || isSessionFinished) return;
                         btnSend.setEnabled(true);
-                        btnSend.setText("Send message");
+                        btnSend.setAlpha(1.0f);
+                        chatAdapter.setTyping(false);
 
                         messageList.add(new ChatMessage(errorMessage, false));
                         chatAdapter.notifyLastMessageInserted();
@@ -1299,7 +1313,9 @@ public class ChatActivity extends AppCompatActivity {
         intent.putExtra("reflections_count", reflectionsCount);
         intent.putExtra("dominant_emotion", dominant);
         intent.putExtra("summary_text", summary);
+        chatAdapter.setTyping(false);
         startActivity(intent);
+        overridePendingTransition(R.anim.fade_in_soft, R.anim.fade_out_soft);
         finish();
     }
 

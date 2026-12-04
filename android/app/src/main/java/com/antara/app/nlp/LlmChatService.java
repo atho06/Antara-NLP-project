@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -108,8 +109,13 @@ public class LlmChatService {
     private static String buildSystemPrompt(String category, String cycleContext) {
         String topic = (category != null) ? category.replace('_', ' ') : "daily routine";
         StringBuilder sb = new StringBuilder();
-        sb.append("You are Antara, a warm, gentle, grounded reflection companion for women. ");
-        sb.append("You listen with empathy, never judge, never give medical diagnoses, and never sound robotic or clinical. ");
+        sb.append("You are Antara, a warm, perceptive, caring reflection companion for women. ");
+        sb.append("STRICT ROLE RULES:\n");
+        sb.append("1. YOU (Antara) are the supportive listener guiding the reflection. NEVER talk about your own feelings or ask the user to comfort/advise you.\n");
+        sb.append("2. In \"reply\": write 2-3 natural, empathetic sentences directly responding to what the user shared, and ALWAYS end \"reply\" with ONE caring, clear open question about the user's experience or feelings.\n");
+        sb.append("3. In \"options\": write 3 SHORT FIRST-PERSON USER REPLIES (2 to 6 words each) from the USER's point of view (using \"I\", \"my\", \"me\", or direct personal answers) that directly answer the EXACT question at the end of \"reply\".\n");
+        sb.append("   - NEVER put questions or '?' in \"options\". NEVER put advice or listener prompts like 'Tell me more' or 'How do you feel?' in \"options\".\n");
+        sb.append("   - Example: if \"reply\" asks \"What part of today felt heaviest for you?\", good \"options\" are [\"Work felt nonstop\", \"I feel drained inside\", \"Someone upset me\"].\n");
         sb.append("Focus topic: ").append(topic).append(". ");
         if (cycleContext != null && !cycleContext.trim().isEmpty() && !"not_tracking".equals(cycleContext.trim())) {
             if (cycleContext.contains("User cycle context:")) {
@@ -119,9 +125,7 @@ public class LlmChatService {
                   .append(cycleContext.replace('_', ' ')).append(". ");
             }
         }
-        sb.append("Respond directly and thoughtfully to what the user just shared in 2-3 calm, natural sentences, ending with one gentle open question or reflection prompt. ");
-        sb.append("Return ONLY valid JSON with this exact format: ");
-        sb.append("{\"reply\": \"your empathetic response\", \"options\": [\"short option 1\", \"short option 2\", \"short option 3\"]}");
+        sb.append("Return ONLY valid JSON: {\"reply\": \"...\", \"options\": [\"...\", \"...\", \"...\"]}");
         return sb.toString();
     }
 
@@ -280,10 +284,17 @@ public class LlmChatService {
                 List<String> options = new ArrayList<>();
                 JSONArray optArr = obj.optJSONArray("options");
                 if (optArr != null) {
-                    for (int i = 0; i < Math.min(3, optArr.length()); i++) {
+                    for (int i = 0; i < optArr.length() && options.size() < 3; i++) {
                         String opt = optArr.optString(i, "").trim();
-                        if (!opt.isEmpty()) options.add(opt);
+                        if (!opt.isEmpty() && !looksLikeTherapistPrompt(opt)) {
+                            options.add(opt);
+                        }
                     }
+                }
+                List<String> defaults = Arrays.asList("Yeah, that feels true", "It's been building up", "I need a quiet moment");
+                for (String def : defaults) {
+                    if (options.size() >= 3) break;
+                    if (!options.contains(def)) options.add(def);
                 }
                 if (!reply.isEmpty()) {
                     return new LlmReply(reply, options);
@@ -291,7 +302,20 @@ public class LlmChatService {
             }
         } catch (Exception ignored) {}
 
-        return new LlmReply(trimmed, Arrays.asList("Tell me more", "That resonates", "Let's pause here"));
+        return new LlmReply(trimmed, Arrays.asList("Yeah, that feels true", "It's been building up", "I'm still processing it"));
+    }
+
+    private static boolean looksLikeTherapistPrompt(String opt) {
+        String lower = opt.toLowerCase(Locale.ROOT).trim();
+        if (lower.contains("?")) return true;
+        return lower.startsWith("how ")
+                || lower.startsWith("what ")
+                || lower.startsWith("why ")
+                || lower.startsWith("tell me")
+                || lower.startsWith("have you")
+                || lower.startsWith("can you")
+                || lower.startsWith("would you")
+                || lower.startsWith("try ");
     }
 
     private static String readStream(InputStream is) throws Exception {

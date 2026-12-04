@@ -173,6 +173,7 @@ public class MainActivity extends AppCompatActivity {
                 intent.putExtra("duration_minutes", durationMins);
                 intent.putExtra("category", categoryKey);
                 startActivity(intent);
+                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
             }
         });
 
@@ -184,6 +185,7 @@ public class MainActivity extends AppCompatActivity {
                     Intent intent = new Intent(MainActivity.this, ChatActivity.class);
                     intent.putExtra("is_resume", true);
                     startActivity(intent);
+                    overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
                 }
             });
         }
@@ -248,6 +250,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         setupDashboardComponents();
+        startGentleAnimations();
 
         // Request POST_NOTIFICATIONS permission on Android 13+ if needed
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -293,6 +296,7 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         checkActiveDraft();
         setupDashboardComponents();
+        startGentleAnimations();
     }
 
     private void setupDashboardComponents() {
@@ -352,6 +356,39 @@ public class MainActivity extends AppCompatActivity {
         } else {
             dot.setBackgroundResource(R.drawable.bg_day_circle);
             dot.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        }
+    }
+
+    private void startGentleAnimations() {
+        View focusMotif = findViewById(R.id.main_focus_motif);
+        if (focusMotif != null) {
+            android.animation.ObjectAnimator sx = android.animation.ObjectAnimator.ofFloat(focusMotif, View.SCALE_X, 0.94f, 1.06f);
+            sx.setDuration(1800);
+            sx.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            sx.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            android.animation.ObjectAnimator sy = android.animation.ObjectAnimator.ofFloat(focusMotif, View.SCALE_Y, 0.94f, 1.06f);
+            sy.setDuration(1800);
+            sy.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            sy.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            android.animation.AnimatorSet set = new android.animation.AnimatorSet();
+            set.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+            set.playTogether(sx, sy);
+            set.start();
+        }
+        View[] cards = new View[]{cardStreakDashboard, cardCycleSupport};
+        for (int i = 0; i < cards.length; i++) {
+            View c = cards[i];
+            if (c != null) {
+                c.setAlpha(0f);
+                c.setTranslationY(24f);
+                c.animate()
+                        .alpha(1f)
+                        .translationY(0f)
+                        .setStartDelay(i * 80L)
+                        .setDuration(320)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                        .start();
+            }
         }
     }
 

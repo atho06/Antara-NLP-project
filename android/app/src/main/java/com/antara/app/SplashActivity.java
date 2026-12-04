@@ -56,6 +56,7 @@ public class SplashActivity extends AppCompatActivity {
                     intent = new Intent(SplashActivity.this, LoginActivity.class);
                 }
                 startActivity(intent);
+                overridePendingTransition(R.anim.fade_in_soft, R.anim.fade_out_soft);
                 finish();
             }
         };
