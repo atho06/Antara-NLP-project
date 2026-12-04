@@ -35,7 +35,6 @@ import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.DraftSessionManager;
 import com.antara.app.data.SessionManager;
-import com.antara.app.data.SmsService;
 import com.antara.app.models.ChatMessage;
 import com.antara.app.nlp.ConversationalEngine;
 import com.antara.app.nlp.CrisisClassifier;
@@ -311,12 +310,6 @@ public class ChatActivity extends AppCompatActivity {
             return;
         }
 
-        if (lower.contains("open music app") || lower.contains("listen to music") || lower.contains("music player")) {
-            isProcessingMessage = false;
-            openMusicApp();
-            return;
-        }
-
         if (lower.startsWith("send check-in")) {
             long userId = sessionManager.getUserId();
             AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
@@ -362,21 +355,6 @@ public class ChatActivity extends AppCompatActivity {
 
         processUserMessage(option);
         isProcessingMessage = false;
-    }
-
-    private void openMusicApp() {
-        Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.addCategory(Intent.CATEGORY_APP_MUSIC);
-        try {
-            startActivity(intent);
-        } catch (Exception e) {
-            try {
-                Intent web = new Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com/genre/wellness-page"));
-                startActivity(web);
-            } catch (Exception ex) {
-                Toast.makeText(this, "Could not open a music app", Toast.LENGTH_SHORT).show();
-            }
-        }
     }
 
     private void sendSmsViaIntent(String phone, String text) {
@@ -671,10 +649,9 @@ public class ChatActivity extends AppCompatActivity {
                 if (name.isEmpty()) name = "Trusted Contact";
                 final String finalName = name;
                 AntaraDatabaseHelper.UserProfile curProfile = dbHelper.getUserProfile(sessionManager.getUserId());
-                EmergencyContactHelper.verifyUserBeforeAction(
+                EmergencyContactHelper.verifyUserEmailBeforeAction(
                         ChatActivity.this,
                         curProfile != null ? curProfile.email : sessionManager.getUserEmail(),
-                        curProfile != null ? curProfile.phone : "",
                         "adding an emergency contact",
                         new Runnable() {
                             @Override
@@ -1324,12 +1301,6 @@ public class ChatActivity extends AppCompatActivity {
         intent.putExtra("summary_text", summary);
         startActivity(intent);
         finish();
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        SmsService.onRequestPermissionsResult(requestCode, grantResults);
     }
 
     @Override

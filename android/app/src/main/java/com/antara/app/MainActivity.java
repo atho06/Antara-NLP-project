@@ -57,10 +57,9 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvStreakTitle, tvStreakLevel, tvStreakSub;
     private TextView dotMon, dotTue, dotWed, dotThu, dotFri, dotSat, dotSun;
 
-    // Cycle & music support views
+    // Cycle rhythm support views
     private View cardCycleSupport;
     private TextView tvCycleHomeTitle, tvCycleHomeTip;
-    private View btnOpenMusicHome;
 
     // Small insight views
     private TextView tvFactTitle, tvFactText;
@@ -116,7 +115,6 @@ public class MainActivity extends AppCompatActivity {
         cardCycleSupport = findViewById(R.id.card_cycle_support);
         tvCycleHomeTitle = findViewById(R.id.tv_cycle_home_title);
         tvCycleHomeTip = findViewById(R.id.tv_cycle_home_tip);
-        btnOpenMusicHome = findViewById(R.id.btn_open_music_home);
 
         tvFactTitle = findViewById(R.id.tv_fact_title);
         tvFactText = findViewById(R.id.tv_fact_text);
@@ -240,15 +238,6 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        if (btnOpenMusicHome != null) {
-            btnOpenMusicHome.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    openMusicApp();
-                }
-            });
-        }
-
         if (btnSupporterLearn != null) {
             btnSupporterLearn.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -363,21 +352,6 @@ public class MainActivity extends AppCompatActivity {
         } else {
             dot.setBackgroundResource(R.drawable.bg_day_circle);
             dot.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-        }
-    }
-
-    private void openMusicApp() {
-        Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.addCategory(Intent.CATEGORY_APP_MUSIC);
-        try {
-            startActivity(intent);
-        } catch (Exception e) {
-            try {
-                Intent web = new Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com/genre/wellness-page"));
-                startActivity(web);
-            } catch (Exception ex) {
-                Toast.makeText(this, "Could not open a music app on this device", Toast.LENGTH_SHORT).show();
-            }
         }
     }
 

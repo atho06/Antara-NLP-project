@@ -377,9 +377,8 @@ public class ConversationalEngine {
             previousTopics.add("MENSTRUAL_CARE");
             return makeResponse(
                     "Your body is going through a lot right now, and shifts in energy and mood during your cycle are completely understandable. Whatever you are feeling today is valid, and it's okay to take things gently.",
-                    "What feels most soothing for you right now? Many people find calming music or a quiet break helps them feel a little steadier.",
+                    "What feels most soothing for you right now? A warm blanket, hydration, or simply slowing down can help you feel a little steadier.",
                     Arrays.asList(
-                            "Open music app",
                             "Resting with a warm blanket / heating pad",
                             "Permission to do nothing today",
                             "Slow, gentle breathing",

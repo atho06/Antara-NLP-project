@@ -17,11 +17,9 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.antara.app.BuildConfig;
 import com.antara.app.data.AntaraDatabaseHelper;
-import com.antara.app.data.CloudConfig;
 import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.DraftSessionManager;
 import com.antara.app.data.SessionManager;
-import com.antara.app.data.SmsService;
 import com.antara.app.utils.CycleTrackerHelper;
 import com.antara.app.utils.EmergencyContactHelper;
 import com.antara.app.utils.ThemeHelper;
@@ -36,7 +34,6 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView tvCurrentCycle;
     private TextView btnLogout;
     private TextView btnDeleteAccount;
-    private TextView tvCloudSyncStatus;
 
     private TextView badgeLight, badgeDark;
 
@@ -71,23 +68,16 @@ public class SettingsActivity extends AppCompatActivity {
         tvCurrentCycle = findViewById(R.id.tv_current_cycle);
         btnLogout = findViewById(R.id.btn_settings_logout);
         btnDeleteAccount = findViewById(R.id.btn_settings_delete_account);
-        tvCloudSyncStatus = findViewById(R.id.tv_cloud_sync_status);
 
         badgeLight = findViewById(R.id.badge_theme_light);
         badgeDark = findViewById(R.id.badge_theme_dark);
 
         setupAtmosphereSelector();
         setupBottomNav();
-        updateCloudSyncStatusLabel();
 
         View rowCycle = findViewById(R.id.row_settings_cycle);
         if (rowCycle != null) {
             rowCycle.setOnClickListener(v -> showCycleSelectionDialog());
-        }
-
-        View rowCloudSync = findViewById(R.id.row_cloud_sync);
-        if (rowCloudSync != null) {
-            rowCloudSync.setOnClickListener(v -> showCloudSyncDialog());
         }
 
         TextView tvSettingsVersion = findViewById(R.id.tv_settings_version);
@@ -124,12 +114,6 @@ public class SettingsActivity extends AppCompatActivity {
             btnDeleteAccount.setOnClickListener(v ->
                     promptVerificationForAction("permanently deleting your account", this::showDeleteAccountDialog));
         }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        SmsService.onRequestPermissionsResult(requestCode, grantResults);
     }
 
     private void showDeleteAccountDialog() {
@@ -209,24 +193,6 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
-    private void updateCloudSyncStatusLabel() {
-        if (tvCloudSyncStatus == null) return;
-        if (CloudConfig.isConfigured(this)) {
-            tvCloudSyncStatus.setText("Saved on this device · Cloud backup active (tap to sync)");
-        } else {
-            tvCloudSyncStatus.setText("Reflections are stored locally on this device");
-        }
-    }
-
-    private void showCloudSyncDialog() {
-        if (CloudConfig.isConfigured(this)) {
-            CloudSyncManager.syncUserNowAsync(SettingsActivity.this, sessionManager.getUserId(), (ok, msg) ->
-                    Toast.makeText(SettingsActivity.this, msg, Toast.LENGTH_SHORT).show());
-        } else {
-            Toast.makeText(SettingsActivity.this, "Your reflections are stored privately on this device.", Toast.LENGTH_SHORT).show();
-        }
-    }
-
     private void loadProfileData() {
         long userId = sessionManager.getUserId();
         AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
@@ -265,11 +231,9 @@ public class SettingsActivity extends AppCompatActivity {
     private void promptVerificationForAction(final String actionTarget, final Runnable onVerifiedSuccess) {
         AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(sessionManager.getUserId());
         String email = (profile != null && !profile.email.isEmpty()) ? profile.email : sessionManager.getUserEmail();
-        String phone = (profile != null) ? profile.phone : "";
-        EmergencyContactHelper.verifyUserBeforeAction(
+        EmergencyContactHelper.verifyUserEmailBeforeAction(
                 this,
                 email,
-                phone,
                 actionTarget,
                 onVerifiedSuccess
         );

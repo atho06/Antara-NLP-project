@@ -375,7 +375,7 @@ public class CycleTrackerHelper {
     private static CycleInfo notTrackingInfo() {
         return new CycleInfo(false, "", 5, 28, 0, 0, false,
                 "not_tracking", "Not tracking • Tap to set up",
-                "Calming music & cycle-aware check-ins", "");
+                "Gentle cycle-aware emotional check-ins", "");
     }
 
     private static String formatPhaseShort(String phaseKey) {
@@ -400,11 +400,11 @@ public class CycleTrackerHelper {
         } else if ("luteal_pms".equals(phaseKey)) {
             return "Emotions can feel amplified in your luteal / PMS phase. Take things slowly.";
         } else if ("ovulation".equals(phaseKey)) {
-            return "Mid-cycle phase. Calming music & gentle reflection whenever you need.";
+            return "Mid-cycle phase. Gentle reflection whenever you need.";
         } else if ("follicular".equals(phaseKey)) {
-            return "Follicular phase. Check in at your own pace • Opens music app";
+            return "Follicular phase. Check in at your own pace.";
         }
-        return "Calming music • Opens your music app";
+        return "Tap to set last period date & length";
     }
 
     private static Calendar stripTime(Date date) {

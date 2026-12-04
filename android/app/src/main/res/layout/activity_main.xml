@@ -444,7 +444,7 @@
                     android:text="Begin my reflection" />
             </LinearLayout>
 
-            <!-- Calming music card: Find your softer rhythm -->
+            <!-- Cycle tracking card -->
             <LinearLayout
                 android:id="@+id/card_cycle_support"
                 style="@style/Antara.Panel.Sage"
@@ -457,7 +457,7 @@
                     style="@style/Antara.Text.Subtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Find your softer rhythm" />
+                    android:text="Track your cycle softly" />
 
                 <TextView
                     android:id="@+id/tv_cycle_home_tip"
@@ -465,17 +465,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Calming music • Opens your music app" />
-
-                <!-- Maintain views for compatibility -->
-                <LinearLayout
-                    android:id="@+id/btn_open_music_home"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:visibility="gone">
-                    <ImageView android:layout_width="1dp" android:layout_height="1dp" />
-                </LinearLayout>
+                    android:text="Tap to set last period date &amp; length for cycle-aware support" />
             </LinearLayout>
 
             <!-- Optional insights / community views kept for safe data binding -->
