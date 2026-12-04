@@ -1,9 +1,12 @@
 package com.antara.app.data;
 
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
+import com.antara.app.BuildConfig;
 import com.antara.app.models.ChatMessage;
 import com.antara.app.models.SessionRecord;
 
@@ -50,6 +53,53 @@ public class CloudSyncManager {
 
     public interface UserContactCallback {
         void onResult(boolean exists, String fullName, String phone);
+    }
+
+    public interface MetricsCallback {
+        void onLoaded(DeveloperMetrics metrics);
+    }
+
+    public static class FeedbackItem {
+        public final String userName;
+        public final String category;
+        public final int rating;
+        public final String text;
+        public final String createdAt;
+
+        public FeedbackItem(String userName, String category, int rating, String text, String createdAt) {
+            this.userName = userName;
+            this.category = category;
+            this.rating = rating;
+            this.text = text;
+            this.createdAt = createdAt;
+        }
+    }
+
+    public static class DeveloperMetrics {
+        public final boolean cloudAvailable;
+        public final int cloudInstalls;
+        public final int cloudUsers;
+        public final int cloudSessions;
+        public final int cloudFeedbackCount;
+        public final int localUsers;
+        public final int localSessions;
+        public final int localFeedbackCount;
+        public final List<FeedbackItem> recentFeedback;
+
+        public DeveloperMetrics(boolean cloudAvailable, int cloudInstalls, int cloudUsers,
+                                int cloudSessions, int cloudFeedbackCount,
+                                int localUsers, int localSessions, int localFeedbackCount,
+                                List<FeedbackItem> recentFeedback) {
+            this.cloudAvailable = cloudAvailable;
+            this.cloudInstalls = cloudInstalls;
+            this.cloudUsers = cloudUsers;
+            this.cloudSessions = cloudSessions;
+            this.cloudFeedbackCount = cloudFeedbackCount;
+            this.localUsers = localUsers;
+            this.localSessions = localSessions;
+            this.localFeedbackCount = localFeedbackCount;
+            this.recentFeedback = recentFeedback != null ? recentFeedback : new ArrayList<>();
+        }
     }
 
     public static void checkUserExistsAsync(final Context context,
@@ -550,6 +600,149 @@ public class CloudSyncManager {
             return (code >= 200 && code < 300) ? sb.toString() : null;
         } catch (Exception e) {
             return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    public static void registerInstallAsync(final Context context) {
+        final Context appCtx = context.getApplicationContext();
+        if (!CloudConfig.isConfigured(appCtx)) return;
+
+        EXECUTOR.execute(() -> {
+            try {
+                SharedPreferences prefs = appCtx.getSharedPreferences("antara_telemetry", Context.MODE_PRIVATE);
+                String installId = prefs.getString("install_id", "");
+                if (installId.isEmpty()) {
+                    installId = UUID.randomUUID().toString();
+                    prefs.edit().putString("install_id", installId).apply();
+                }
+
+                JSONObject body = new JSONObject();
+                body.put("install_id", installId);
+                body.put("device_model", Build.MANUFACTURER + " " + Build.MODEL);
+                body.put("android_version", "Android " + Build.VERSION.RELEASE);
+                body.put("app_version", BuildConfig.VERSION_NAME);
+                httpRequest(appCtx, "POST", "/rest/v1/antara_app_installs?on_conflict=install_id",
+                        body.toString(), "resolution=merge-duplicates");
+            } catch (Exception ignored) {}
+        });
+    }
+
+    public static void submitFeedbackAsync(final Context context,
+                                           final String userEmail,
+                                           final String userName,
+                                           final String category,
+                                           final int rating,
+                                           final String feedbackText,
+                                           final SyncCallback callback) {
+        final Context appCtx = context.getApplicationContext();
+        EXECUTOR.execute(() -> {
+            boolean ok = false;
+            if (CloudConfig.isConfigured(appCtx)) {
+                try {
+                    JSONObject body = new JSONObject();
+                    body.put("user_email", userEmail != null ? userEmail.trim().toLowerCase(Locale.ROOT) : "");
+                    body.put("user_name", (userName != null && !userName.trim().isEmpty()) ? userName.trim() : "Anonymous");
+                    body.put("category", category != null ? category : "General experience");
+                    body.put("rating", rating);
+                    body.put("feedback_text", feedbackText != null ? feedbackText.trim() : "");
+                    body.put("app_version", BuildConfig.VERSION_NAME);
+
+                    String resp = httpRequest(appCtx, "POST", "/rest/v1/antara_feedback", body.toString(), "return=minimal");
+                    ok = (resp != null);
+                } catch (Exception ignored) {}
+            }
+            final boolean finalOk = ok;
+            MAIN_HANDLER.post(() -> {
+                if (callback != null) {
+                    callback.onComplete(finalOk, finalOk ? "Feedback sent to Antara team" : "Saved locally");
+                }
+            });
+        });
+    }
+
+    public static void fetchDeveloperMetricsAsync(final Context context, final MetricsCallback callback) {
+        final Context appCtx = context.getApplicationContext();
+        EXECUTOR.execute(() -> {
+            AntaraDatabaseHelper dbHelper = new AntaraDatabaseHelper(appCtx);
+            int localUsers = dbHelper.getLocalTableCount(AntaraDatabaseHelper.TABLE_USERS);
+            int localSessions = dbHelper.getLocalTableCount(AntaraDatabaseHelper.TABLE_SESSIONS);
+            int localFeedback = dbHelper.getLocalTableCount(AntaraDatabaseHelper.TABLE_FEEDBACK);
+
+            boolean cloudOk = CloudConfig.isConfigured(appCtx);
+            int cloudInstalls = -1;
+            int cloudUsers = -1;
+            int cloudSessions = -1;
+            int cloudFeedback = -1;
+            List<FeedbackItem> feedbackItems = new ArrayList<>();
+
+            if (cloudOk) {
+                cloudInstalls = fetchExactRowCount(appCtx, "antara_app_installs");
+                cloudUsers = fetchExactRowCount(appCtx, "antara_users");
+                cloudSessions = fetchExactRowCount(appCtx, "antara_sessions");
+                cloudFeedback = fetchExactRowCount(appCtx, "antara_feedback");
+
+                try {
+                    String fbResp = httpRequest(appCtx, "GET",
+                            "/rest/v1/antara_feedback?select=user_name,category,rating,feedback_text,created_at&order=created_at.desc&limit=20",
+                            null, null);
+                    if (fbResp != null && fbResp.startsWith("[")) {
+                        JSONArray arr = new JSONArray(fbResp);
+                        for (int i = 0; i < arr.length(); i++) {
+                            JSONObject o = arr.getJSONObject(i);
+                            feedbackItems.add(new FeedbackItem(
+                                    o.optString("user_name", "Anonymous"),
+                                    o.optString("category", "General"),
+                                    o.optInt("rating", 5),
+                                    o.optString("feedback_text", ""),
+                                    o.optString("created_at", "")
+                            ));
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
+
+            final DeveloperMetrics result = new DeveloperMetrics(
+                    cloudOk && (cloudUsers >= 0 || cloudSessions >= 0 || cloudInstalls >= 0),
+                    cloudInstalls, cloudUsers, cloudSessions, cloudFeedback,
+                    localUsers, localSessions, localFeedback, feedbackItems
+            );
+            MAIN_HANDLER.post(() -> {
+                if (callback != null) callback.onLoaded(result);
+            });
+        });
+    }
+
+    private static int fetchExactRowCount(Context ctx, String tableName) {
+        HttpURLConnection conn = null;
+        try {
+            String baseUrl = CloudConfig.getSupabaseUrl(ctx);
+            String apiKey = CloudConfig.getSupabaseKey(ctx);
+            if (baseUrl.isEmpty() || apiKey.isEmpty()) return -1;
+
+            URL url = new URL(baseUrl + "/rest/v1/" + tableName + "?select=id&limit=1");
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+            conn.setRequestProperty("apikey", apiKey);
+            conn.setRequestProperty("Authorization", "Bearer " + apiKey);
+            conn.setRequestProperty("Prefer", "count=exact");
+
+            int code = conn.getResponseCode();
+            if (code >= 200 && code < 300) {
+                String range = conn.getHeaderField("Content-Range");
+                if (range != null && range.contains("/")) {
+                    String totalStr = range.substring(range.indexOf('/') + 1).trim();
+                    if (!"*".equals(totalStr)) {
+                        return Integer.parseInt(totalStr);
+                    }
+                }
+            }
+            return -1;
+        } catch (Exception e) {
+            return -1;
         } finally {
             if (conn != null) conn.disconnect();
         }

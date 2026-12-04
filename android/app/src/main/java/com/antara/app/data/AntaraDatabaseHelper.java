@@ -626,6 +626,17 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
         return db.insert(TABLE_FEEDBACK, null, cv);
     }
 
+    public int getLocalTableCount(String tableName) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor c = db.rawQuery("SELECT COUNT(*) FROM " + tableName, null);
+        int count = 0;
+        if (c != null && c.moveToFirst()) {
+            count = c.getInt(0);
+            c.close();
+        }
+        return count;
+    }
+
     // Get Sessions for User
     public List<SessionRecord> getUserSessions(long userId) {
         List<SessionRecord> list = new ArrayList<>();

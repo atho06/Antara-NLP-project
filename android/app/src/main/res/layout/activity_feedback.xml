@@ -124,7 +124,7 @@
             android:id="@+id/btn_feedback_submit"
             style="@style/Antara.Button.Primary"
             android:layout_marginTop="@dimen/space_section"
-            android:text="Save feedback" />
+            android:text="Send feedback" />
 
         <TextView
             style="@style/Antara.Text.Caption"
@@ -132,7 +132,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_group"
             android:gravity="center"
-            android:text="Saved in this device's local database. Nothing is uploaded." />
+            android:text="Sent securely to the Antara team to improve future updates." />
 
     </LinearLayout>
 

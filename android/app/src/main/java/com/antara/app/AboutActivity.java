@@ -8,6 +8,7 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.antara.app.BuildConfig;
+import com.antara.app.utils.DeveloperStatsHelper;
 import com.antara.app.utils.ThemeHelper;
 
 public class AboutActivity extends AppCompatActivity {
@@ -29,6 +30,7 @@ public class AboutActivity extends AppCompatActivity {
         TextView tvAboutVersion = findViewById(R.id.tv_about_version);
         if (tvAboutVersion != null) {
             tvAboutVersion.setText("Antara • Version " + BuildConfig.VERSION_NAME + "\nPrivate AI reflection companion");
+            tvAboutVersion.setOnClickListener(v -> DeveloperStatsHelper.onVersionTapped(AboutActivity.this));
         }
     }
 }

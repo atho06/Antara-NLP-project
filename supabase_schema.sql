@@ -42,6 +42,27 @@ CREATE TABLE IF NOT EXISTS public.antara_session_messages (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS public.antara_feedback (
+    id BIGSERIAL PRIMARY KEY,
+    user_email TEXT DEFAULT '',
+    user_name TEXT DEFAULT 'Anonymous',
+    category TEXT DEFAULT 'General experience',
+    rating INTEGER DEFAULT 5,
+    feedback_text TEXT NOT NULL,
+    app_version TEXT DEFAULT '',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.antara_app_installs (
+    id BIGSERIAL PRIMARY KEY,
+    install_id TEXT UNIQUE NOT NULL,
+    device_model TEXT DEFAULT '',
+    android_version TEXT DEFAULT '',
+    app_version TEXT DEFAULT '',
+    installed_at TIMESTAMPTZ DEFAULT NOW(),
+    last_seen_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 CREATE INDEX IF NOT EXISTS idx_antara_sessions_email ON public.antara_sessions(user_email);
 CREATE INDEX IF NOT EXISTS idx_antara_messages_session ON public.antara_session_messages(session_remote_id);
 
@@ -49,3 +70,5 @@ CREATE INDEX IF NOT EXISTS idx_antara_messages_session ON public.antara_session_
 ALTER TABLE public.antara_users DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.antara_sessions DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.antara_session_messages DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.antara_feedback DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.antara_app_installs DISABLE ROW LEVEL SECURITY;

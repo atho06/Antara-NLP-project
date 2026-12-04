@@ -12,6 +12,7 @@ import android.view.animation.AccelerateDecelerateInterpolator;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.SessionManager;
 import com.antara.app.utils.ThemeHelper;
 
@@ -26,6 +27,8 @@ public class SplashActivity extends AppCompatActivity {
         ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
+
+        CloudSyncManager.registerInstallAsync(this);
 
         View motif = findViewById(R.id.splash_motif);
         if (motif != null) {

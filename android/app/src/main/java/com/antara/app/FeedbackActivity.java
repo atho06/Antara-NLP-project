@@ -16,6 +16,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.antara.app.data.AntaraDatabaseHelper;
+import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.SessionManager;
 import com.antara.app.utils.ThemeHelper;
 
@@ -109,17 +110,37 @@ public class FeedbackActivity extends AppCompatActivity {
 
                 dbHelper.saveFeedback(userId, category, rating, feedbackText);
 
-                new AlertDialog.Builder(FeedbackActivity.this)
-                        .setTitle("Feedback saved")
-                        .setMessage("Your note has been saved to this device's local database. It is not sent over the internet.")
-                        .setPositiveButton("Done", new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface dialog, int which) {
-                                finish();
-                            }
-                        })
-                        .setCancelable(false)
-                        .show();
+                btnSubmit.setEnabled(false);
+                btnSubmit.setText("Sending...");
+                CloudSyncManager.submitFeedbackAsync(
+                        FeedbackActivity.this,
+                        sessionManager.getUserEmail(),
+                        sessionManager.getUserName(),
+                        category,
+                        rating,
+                        feedbackText,
+                        (sent, msg) -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            btnSubmit.setEnabled(true);
+                            btnSubmit.setText("Send feedback");
+
+                            String dialogMsg = sent
+                                    ? "Thank you! Your feedback has been sent to the Antara team."
+                                    : "Your note has been saved on this device. Please ensure you're online so it reaches the team.";
+
+                            new AlertDialog.Builder(FeedbackActivity.this)
+                                    .setTitle(sent ? "Feedback sent" : "Feedback saved")
+                                    .setMessage(dialogMsg)
+                                    .setPositiveButton("Done", new DialogInterface.OnClickListener() {
+                                        @Override
+                                        public void onClick(DialogInterface dialog, int which) {
+                                            finish();
+                                        }
+                                    })
+                                    .setCancelable(false)
+                                    .show();
+                        }
+                );
             }
         });
     }
