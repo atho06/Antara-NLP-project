@@ -1,6 +1,7 @@
 package com.antara.app;
 
 import android.app.AlarmManager;
+import android.app.DatePickerDialog;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -18,6 +19,7 @@ import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -33,17 +35,21 @@ import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.DraftSessionManager;
 import com.antara.app.data.SessionManager;
+import com.antara.app.data.SmsService;
 import com.antara.app.models.ChatMessage;
 import com.antara.app.nlp.ConversationalEngine;
 import com.antara.app.nlp.CrisisClassifier;
 import com.antara.app.nlp.LlmChatService;
 import com.antara.app.nlp.NLPEmotionAnalyzer;
 import com.antara.app.nlp.QuestionBank;
+import com.antara.app.utils.CycleTrackerHelper;
 import com.antara.app.utils.EmergencyContactHelper;
 import com.antara.app.utils.ThemeHelper;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -76,6 +82,13 @@ public class ChatActivity extends AppCompatActivity {
     // Interruption / Abrupt Exit Resumption State
     private boolean isResumingInterruptionCheckIn = false;
     private boolean isSessionFinished = false;
+    private long currentSessionId = -1L;
+
+    // Cycle Onboarding Chat State (0 = inactive, 1 = start date, 2 = period days, 3 = cycle length)
+    private int cycleOnboardingStep = 0;
+    private boolean hasOfferedCycleSetupThisSession = false;
+    private String pendingLastPeriodDate = "";
+    private int pendingPeriodDays = 5;
 
     private int durationMinutes;
     private String category;
@@ -129,9 +142,10 @@ public class ChatActivity extends AppCompatActivity {
             category = draft.category;
             durationMinutes = draft.durationMinutes;
             secondsElapsed = draft.secondsElapsed;
+            currentSessionId = draft.sessionId;
             targetSeconds = durationMinutes * 60;
             messageList.addAll(draft.messages);
-            turnCount = messageList.size() / 2;
+            turnCount = countUserMessages();
 
             cancelInactivityAlarm();
             isResumingInterruptionCheckIn = true;
@@ -161,11 +175,24 @@ public class ChatActivity extends AppCompatActivity {
                     false
             ));
 
-            QuestionBank.QuestionItem firstQ = QuestionBank.getNextQuestion(category, askedQuestions);
-            messageList.add(new ChatMessage(firstQ.text, false));
-            chatAdapter.notifyDataSetChanged();
+            AntaraDatabaseHelper.UserProfile initProfile = dbHelper.getUserProfile(sessionManager.getUserId());
+            boolean alreadyTracking = initProfile != null && (initProfile.cycleTracking || !initProfile.lastPeriodDate.isEmpty());
+            if ("cycle_mood".equals(category) && !alreadyTracking) {
+                hasOfferedCycleSetupThisSession = true;
+                cycleOnboardingStep = 1;
+                messageList.add(new ChatMessage(
+                        "Emotions often shift across different days of a cycle. To personalize my support, when did your last period start?",
+                        false
+                ));
+                chatAdapter.notifyDataSetChanged();
+                displayOptionButtons(Arrays.asList("Today", "Yesterday", "2 days ago", "Pick exact date", "Skip for now"));
+            } else {
+                QuestionBank.QuestionItem firstQ = QuestionBank.getNextQuestion(category, askedQuestions);
+                messageList.add(new ChatMessage(firstQ.text, false));
+                chatAdapter.notifyDataSetChanged();
 
-            displayOptionButtons(firstQ.options);
+                displayOptionButtons(firstQ.options);
+            }
         }
 
         if (tvCategory != null) {
@@ -201,6 +228,8 @@ public class ChatActivity extends AppCompatActivity {
                 return "Stress & overwhelm";
             case "sadness":
                 return "Low energy";
+            case "cycle_mood":
+                return "Cycle & hormonal mood";
             case "relationships":
                 return "Relationships";
             case "general":
@@ -390,10 +419,27 @@ public class ChatActivity extends AppCompatActivity {
             return;
         }
 
+        if (cycleOnboardingStep == 1 && "pick exact date".equalsIgnoreCase(userText.trim())) {
+            openCycleDatePickerInChat();
+            return;
+        }
+
         // 1. Add User Message
         messageList.add(new ChatMessage(userText, true));
         chatAdapter.notifyLastMessageInserted();
         rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+
+        if ("i'd like to track my cycle".equalsIgnoreCase(userText.trim())
+                || "track my cycle".equalsIgnoreCase(userText.trim())
+                || "set up cycle tracking".equalsIgnoreCase(userText.trim())) {
+            startCycleOnboarding();
+            return;
+        }
+
+        if (cycleOnboardingStep > 0) {
+            handleCycleOnboardingReply(userText);
+            return;
+        }
 
         // 2. If already in Safe Space Hold Mode, handle de-escalation
         if (inSafetyHoldMode) {
@@ -429,6 +475,16 @@ public class ChatActivity extends AppCompatActivity {
         NLPEmotionAnalyzer.EmotionResult analysis = NLPEmotionAnalyzer.analyze(userText);
         emotionsLog.add(analysis.primaryEmotion);
 
+        // Offer cycle tracking gently once if user mentions periods/PMS and has not set it up yet
+        if (!hasOfferedCycleSetupThisSession && CycleTrackerHelper.mentionsCycle(userText)) {
+            AntaraDatabaseHelper.UserProfile prof = dbHelper.getUserProfile(sessionManager.getUserId());
+            if (prof == null || (!prof.cycleTracking && prof.lastPeriodDate.isEmpty())) {
+                hasOfferedCycleSetupThisSession = true;
+                startCycleOnboarding();
+                return;
+            }
+        }
+
         // 6. Generate real, context-aware LLM response (PII-scrubbed, no random fallback)
         turnCount++;
         requestLlmReply();
@@ -437,7 +493,7 @@ public class ChatActivity extends AppCompatActivity {
     private void requestLlmReply() {
         long userId = sessionManager.getUserId();
         AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
-        String cyclePhase = (profile != null) ? profile.menstrualPhase : "not_tracking";
+        String cycleContext = CycleTrackerHelper.buildPromptContext(profile);
         String contactName = (profile != null) ? profile.trustedContactName : "";
         String userName = sessionManager.getUserName();
 
@@ -449,7 +505,7 @@ public class ChatActivity extends AppCompatActivity {
                 this,
                 messageList,
                 category,
-                cyclePhase,
+                cycleContext,
                 userName,
                 contactName,
                 new LlmChatService.Callback() {
@@ -614,10 +670,12 @@ public class ChatActivity extends AppCompatActivity {
                 }
                 if (name.isEmpty()) name = "Trusted Contact";
                 final String finalName = name;
-                EmergencyContactHelper.verifyUserEmailBeforeAction(
+                AntaraDatabaseHelper.UserProfile curProfile = dbHelper.getUserProfile(sessionManager.getUserId());
+                EmergencyContactHelper.verifyUserBeforeAction(
                         ChatActivity.this,
-                        sessionManager.getUserEmail(),
-                        "emergency contact",
+                        curProfile != null ? curProfile.email : sessionManager.getUserEmail(),
+                        curProfile != null ? curProfile.phone : "",
+                        "adding an emergency contact",
                         new Runnable() {
                             @Override
                             public void run() {
@@ -831,9 +889,10 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     private void saveDraftAndScheduleAlarm() {
-        if (!isSessionFinished && messageList != null && messageList.size() >= 2) {
+        if (!isSessionFinished && messageList != null && hasUserMessage()) {
             long userId = sessionManager.getUserId();
-            DraftSessionManager.saveDraft(this, userId, category, durationMinutes, secondsElapsed, messageList);
+            persistOngoingSessionToHistory();
+            DraftSessionManager.saveDraft(this, userId, currentSessionId, category, durationMinutes, secondsElapsed, messageList);
 
             AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
             if (alarmManager != null) {
@@ -848,6 +907,61 @@ public class ChatActivity extends AppCompatActivity {
                 alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAt, pi);
             }
         }
+    }
+
+    private boolean hasUserMessage() {
+        if (messageList == null) return false;
+        for (ChatMessage m : messageList) {
+            if (m != null && m.isUser()) return true;
+        }
+        return false;
+    }
+
+    private int countUserMessages() {
+        if (messageList == null) return 0;
+        int count = 0;
+        for (ChatMessage m : messageList) {
+            if (m != null && m.isUser()) count++;
+        }
+        return count;
+    }
+
+    private void persistOngoingSessionToHistory() {
+        if (!hasUserMessage()) return;
+        long userId = sessionManager.getUserId();
+        String dominant = !emotionsLog.isEmpty() ? emotionsLog.get(0) : "reflective";
+        int exchangesCount = Math.max(1, countUserMessages());
+        String emotionsJoined = android.text.TextUtils.join(",", emotionsLog);
+        int mins = durationMinutes > 0 ? durationMinutes : Math.max(1, secondsElapsed / 60);
+        String summary = "Paused mid-reflection (" + exchangesCount
+                + (exchangesCount == 1 ? " reflection" : " reflections")
+                + "). Tone leaned toward " + dominant.replace('_', ' ') + ".";
+        currentSessionId = dbHelper.saveOrUpdateSession(
+                currentSessionId, userId, mins, category, dominant, summary, exchangesCount, emotionsJoined, messageList);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (isSessionFinished) {
+            super.onBackPressed();
+            return;
+        }
+        if (!hasUserMessage()) {
+            DraftSessionManager.clearDraft(this, sessionManager.getUserId());
+            super.onBackPressed();
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Leave reflection?")
+                .setMessage("Your conversation will be saved in Journal history so you never lose it.")
+                .setPositiveButton("Finish & view summary", (d, w) -> finishSession())
+                .setNeutralButton("Pause & exit", (d, w) -> {
+                    saveDraftAndScheduleAlarm();
+                    finish();
+                })
+                .setNegativeButton("Keep chatting", null)
+                .show();
     }
 
     private void cancelInactivityAlarm() {
@@ -933,52 +1047,247 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     private void showContinuationDialog(String message) {
-        final String[] choices = new String[]{
+        if (isFinishing() || isDestroyed()) return;
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = dpToPx(20);
+        container.setPadding(pad, dpToPx(12), pad, dpToPx(16));
+        scroll.addView(container);
+
+        TextView tvMsg = new TextView(this);
+        tvMsg.setText(message);
+        tvMsg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        tvMsg.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        tvMsg.setPadding(0, 0, 0, dpToPx(14));
+        container.addView(tvMsg);
+
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Time check-in")
+                .setView(scroll)
+                .setCancelable(true)
+                .create();
+
+        dialog.setOnCancelListener(d -> {
+            targetSeconds = 0;
+            isTimeUpPrompted = false;
+            updateTimerUI();
+            Toast.makeText(ChatActivity.this, "Switched to open reflection.", Toast.LENGTH_SHORT).show();
+        });
+
+        String[] labels = new String[]{
                 "+2 minutes (brief pause)",
                 "+5 minutes (gentle reflection)",
                 "+10 minutes (unhurried space)",
-                "Open reflection (no timer)",
-                "Wrap up and view summary"
+                "Continue with no timer",
+                "Wrap up & view summary"
         };
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Time check-in");
-        builder.setMessage(message);
-        builder.setItems(choices, new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                switch (which) {
+        for (int i = 0; i < labels.length; i++) {
+            final int choice = i;
+            Button btn = new Button(this);
+            btn.setText(labels[i]);
+            btn.setAllCaps(false);
+            btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            btn.setBackgroundResource(i == 4 ? R.drawable.bg_option_selected : R.drawable.bg_option_button);
+            btn.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = dpToPx(8);
+            btn.setLayoutParams(lp);
+            btn.setPadding(dpToPx(14), dpToPx(10), dpToPx(14), dpToPx(10));
+
+            btn.setOnClickListener(v -> {
+                dialog.dismiss();
+                switch (choice) {
                     case 0:
                         targetSeconds += 120;
                         durationMinutes += 2;
                         isTimeUpPrompted = false;
+                        updateTimerUI();
                         Toast.makeText(ChatActivity.this, "Added 2 minutes. Take your time.", Toast.LENGTH_SHORT).show();
                         break;
                     case 1:
                         targetSeconds += 300;
                         durationMinutes += 5;
                         isTimeUpPrompted = false;
+                        updateTimerUI();
                         Toast.makeText(ChatActivity.this, "Added 5 minutes. Take your time.", Toast.LENGTH_SHORT).show();
                         break;
                     case 2:
                         targetSeconds += 600;
                         durationMinutes += 10;
                         isTimeUpPrompted = false;
+                        updateTimerUI();
                         Toast.makeText(ChatActivity.this, "Added 10 minutes. Take your time.", Toast.LENGTH_SHORT).show();
                         break;
                     case 3:
                         targetSeconds = 0;
                         isTimeUpPrompted = false;
+                        updateTimerUI();
                         Toast.makeText(ChatActivity.this, "Switched to open reflection.", Toast.LENGTH_SHORT).show();
                         break;
                     case 4:
                         finishSession();
                         break;
                 }
+            });
+            container.addView(btn);
+        }
+
+        dialog.show();
+    }
+
+    private void startCycleOnboarding() {
+        cycleOnboardingStep = 1;
+        messageList.add(new ChatMessage(
+                "I can keep track of your menstrual cycle so I understand when hormones, fatigue, or cramps might be weighing on you. When did your last period start?",
+                false
+        ));
+        chatAdapter.notifyLastMessageInserted();
+        rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+        displayOptionButtons(Arrays.asList("Today", "Yesterday", "2 days ago", "Pick exact date", "Skip for now"));
+    }
+
+    private void openCycleDatePickerInChat() {
+        Calendar cal = Calendar.getInstance();
+        DatePickerDialog dpd = new DatePickerDialog(
+                this,
+                (view, year, month, dayOfMonth) -> {
+                    Calendar picked = Calendar.getInstance();
+                    picked.set(year, month, dayOfMonth);
+                    String dateStr = new SimpleDateFormat(CycleTrackerHelper.DATE_PATTERN, Locale.US).format(picked.getTime());
+                    pendingLastPeriodDate = dateStr;
+                    messageList.add(new ChatMessage("Started on " + CycleTrackerHelper.formatPrettyDate(dateStr), true));
+                    chatAdapter.notifyLastMessageInserted();
+                    rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+
+                    cycleOnboardingStep = 2;
+                    messageList.add(new ChatMessage(
+                            "Got it. About how many days does your period usually last?",
+                            false
+                    ));
+                    chatAdapter.notifyLastMessageInserted();
+                    rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+                    displayOptionButtons(Arrays.asList("3 days", "4 days", "5 days", "6 days", "7 days"));
+                },
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH)
+        );
+        dpd.getDatePicker().setMaxDate(System.currentTimeMillis());
+        dpd.show();
+    }
+
+    private void handleCycleOnboardingReply(String userText) {
+        String lower = userText.toLowerCase(Locale.ROOT).trim();
+        if (lower.contains("skip") || lower.contains("prefer not") || lower.equals("no")) {
+            cycleOnboardingStep = 0;
+            messageList.add(new ChatMessage(
+                    "Of course—there's never any pressure. Tell me what's weighing on you most right now.",
+                    false
+            ));
+            chatAdapter.notifyLastMessageInserted();
+            rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+            displayOptionButtons(Arrays.asList("Feeling overwhelmed", "Just tired today", "Need someone to listen"));
+            return;
+        }
+
+        if (cycleOnboardingStep == 1) {
+            if (lower.contains("today")) {
+                pendingLastPeriodDate = CycleTrackerHelper.daysAgoDate(0);
+            } else if (lower.contains("yesterday")) {
+                pendingLastPeriodDate = CycleTrackerHelper.daysAgoDate(1);
+            } else if (lower.contains("2 days")) {
+                pendingLastPeriodDate = CycleTrackerHelper.daysAgoDate(2);
+            } else {
+                Integer daysNum = extractFirstInt(lower);
+                if (daysNum != null && daysNum >= 0 && daysNum <= 60) {
+                    pendingLastPeriodDate = CycleTrackerHelper.daysAgoDate(daysNum);
+                } else {
+                    messageList.add(new ChatMessage(
+                            "Tap 'Pick exact date' below (or choose Today / Yesterday / type how many days ago it started).",
+                            false
+                    ));
+                    chatAdapter.notifyLastMessageInserted();
+                    rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+                    displayOptionButtons(Arrays.asList("Today", "Yesterday", "2 days ago", "Pick exact date", "Skip for now"));
+                    return;
+                }
             }
-        });
-        builder.setCancelable(false);
-        builder.show();
+
+            cycleOnboardingStep = 2;
+            messageList.add(new ChatMessage(
+                    "Got it (" + CycleTrackerHelper.formatPrettyDate(pendingLastPeriodDate) + "). About how many days does your period usually last?",
+                    false
+            ));
+            chatAdapter.notifyLastMessageInserted();
+            rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+            displayOptionButtons(Arrays.asList("3 days", "4 days", "5 days", "6 days", "7 days"));
+            return;
+        }
+
+        if (cycleOnboardingStep == 2) {
+            Integer parsedDays = extractFirstInt(lower);
+            if (parsedDays == null || parsedDays < 2 || parsedDays > 10) {
+                messageList.add(new ChatMessage(
+                        "Please choose or type a number of bleeding days between 2 and 10 (most people are 4–6 days).",
+                        false
+                ));
+                chatAdapter.notifyLastMessageInserted();
+                rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+                displayOptionButtons(Arrays.asList("3 days", "4 days", "5 days", "6 days", "7 days"));
+                return;
+            }
+            pendingPeriodDays = parsedDays;
+            cycleOnboardingStep = 3;
+            messageList.add(new ChatMessage(
+                    "Thank you. Roughly how many days is your full cycle (from one period start date to the next)?",
+                    false
+            ));
+            chatAdapter.notifyLastMessageInserted();
+            rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+            displayOptionButtons(Arrays.asList("26 days", "28 days (average)", "30 days", "32 days", "Not sure (use 28)"));
+            return;
+        }
+
+        if (cycleOnboardingStep == 3) {
+            int cycleLen = 28;
+            if (!lower.contains("not sure")) {
+                Integer parsedLen = extractFirstInt(lower);
+                if (parsedLen != null && parsedLen >= 21 && parsedLen <= 45) {
+                    cycleLen = parsedLen;
+                }
+            }
+            long userId = sessionManager.getUserId();
+            AntaraDatabaseHelper.UserProfile temp = new AntaraDatabaseHelper.UserProfile(
+                    userId, "", "", "", "", "", "", "not_tracking", 0,
+                    true, pendingLastPeriodDate, pendingPeriodDays, cycleLen);
+            CycleTrackerHelper.CycleInfo info = CycleTrackerHelper.computeCycleInfo(temp);
+            dbHelper.updateCycleSettings(userId, true, pendingLastPeriodDate, pendingPeriodDays, cycleLen, info.phaseKey);
+            CloudSyncManager.syncUserNowAsync(this, userId, null);
+
+            cycleOnboardingStep = 0;
+            messageList.add(new ChatMessage(
+                    "Saved! You're on Day " + info.cycleDay + " of your " + cycleLen + "-day cycle ("
+                            + info.phaseDisplay + "). I'll stay mindful of how your cycle may affect your energy and emotions.\n\nHow are you feeling physically and emotionally right now?",
+                    false
+            ));
+            chatAdapter.notifyLastMessageInserted();
+            rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+            displayOptionButtons(Arrays.asList("Crampy & tired", "Extra emotional today", "Irritable or tense", "Just need gentle company"));
+        }
+    }
+
+    private Integer extractFirstInt(String s) {
+        Matcher m = Pattern.compile("(\\d+)").matcher(s);
+        if (m.find()) {
+            try {
+                return Integer.parseInt(m.group(1));
+            } catch (Exception ignored) {}
+        }
+        return null;
     }
 
     private void finishSession() {
@@ -993,7 +1302,7 @@ public class ChatActivity extends AppCompatActivity {
             dominant = emotionsLog.get(0);
         }
 
-        int reflectionsCount = messageList.size() / 2;
+        int reflectionsCount = Math.max(1, countUserMessages());
         String durationPhrase = durationMinutes > 0
                 ? durationMinutes + "-minute reflection"
                 : "open reflection";
@@ -1004,9 +1313,8 @@ public class ChatActivity extends AppCompatActivity {
 
         long userId = sessionManager.getUserId();
         String emotionsJoined = android.text.TextUtils.join(",", emotionsLog);
-        long savedSessionId = dbHelper.saveSession(userId, durationMinutes, category, dominant, summary, reflectionsCount, emotionsJoined);
-        dbHelper.saveSessionMessages(savedSessionId, userId, messageList);
-        dbHelper.updateUserStreak(userId);
+        currentSessionId = dbHelper.saveOrUpdateSession(
+                currentSessionId, userId, durationMinutes, category, dominant, summary, reflectionsCount, emotionsJoined, messageList);
         CloudSyncManager.syncUserNowAsync(this, userId, null);
 
         Intent intent = new Intent(ChatActivity.this, SessionSummaryActivity.class);
@@ -1016,6 +1324,12 @@ public class ChatActivity extends AppCompatActivity {
         intent.putExtra("summary_text", summary);
         startActivity(intent);
         finish();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        SmsService.onRequestPermissionsResult(requestCode, grantResults);
     }
 
     @Override

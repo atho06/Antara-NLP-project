@@ -21,7 +21,7 @@ import java.util.Locale;
 public class AntaraDatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "antara_local.db";
-    private static final int DATABASE_VERSION = 4;
+    private static final int DATABASE_VERSION = 5;
 
     // Table: Users
     public static final String TABLE_USERS = "users";
@@ -37,6 +37,10 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
     public static final String COL_USER_PHONE_VERIFIED = "phone_verified";
     public static final String COL_USER_CONTACT_VERIFIED = "trusted_contact_verified";
     public static final String COL_USER_MENSTRUAL_PHASE = "menstrual_phase";
+    public static final String COL_USER_CYCLE_TRACKING = "cycle_tracking";
+    public static final String COL_USER_LAST_PERIOD_DATE = "last_period_date";
+    public static final String COL_USER_PERIOD_DURATION = "period_duration_days";
+    public static final String COL_USER_CYCLE_LENGTH = "cycle_length_days";
     public static final String COL_USER_STREAK_COUNT = "streak_count";
     public static final String COL_USER_LAST_STREAK_DATE = "last_streak_date";
     public static final String COL_USER_CREATED_AT = "created_at";
@@ -95,6 +99,10 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
                 + COL_USER_PHONE_VERIFIED + " INTEGER DEFAULT 0, "
                 + COL_USER_CONTACT_VERIFIED + " INTEGER DEFAULT 0, "
                 + COL_USER_MENSTRUAL_PHASE + " TEXT DEFAULT 'not_tracking', "
+                + COL_USER_CYCLE_TRACKING + " INTEGER DEFAULT 0, "
+                + COL_USER_LAST_PERIOD_DATE + " TEXT DEFAULT '', "
+                + COL_USER_PERIOD_DURATION + " INTEGER DEFAULT 5, "
+                + COL_USER_CYCLE_LENGTH + " INTEGER DEFAULT 28, "
                 + COL_USER_STREAK_COUNT + " INTEGER DEFAULT 0, "
                 + COL_USER_LAST_STREAK_DATE + " TEXT DEFAULT '', "
                 + COL_USER_CREATED_AT + " TEXT)";
@@ -176,6 +184,20 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
                     + COL_MSG_IS_CRISIS + " INTEGER DEFAULT 0, "
                     + COL_MSG_CREATED_AT + " TEXT)");
         }
+        if (oldVersion < 5) {
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_USERS + " ADD COLUMN " + COL_USER_CYCLE_TRACKING + " INTEGER DEFAULT 0");
+            } catch (Exception ignored) {}
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_USERS + " ADD COLUMN " + COL_USER_LAST_PERIOD_DATE + " TEXT DEFAULT ''");
+            } catch (Exception ignored) {}
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_USERS + " ADD COLUMN " + COL_USER_PERIOD_DURATION + " INTEGER DEFAULT 5");
+            } catch (Exception ignored) {}
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_USERS + " ADD COLUMN " + COL_USER_CYCLE_LENGTH + " INTEGER DEFAULT 28");
+            } catch (Exception ignored) {}
+        }
         db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_FEEDBACK + " ("
                 + COL_FEEDBACK_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
                 + COL_FEEDBACK_USER_ID + " INTEGER, "
@@ -223,6 +245,10 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
         values.put(COL_USER_PHONE_VERIFIED, 0);
         values.put(COL_USER_CONTACT_VERIFIED, 0);
         values.put(COL_USER_MENSTRUAL_PHASE, "not_tracking");
+        values.put(COL_USER_CYCLE_TRACKING, 0);
+        values.put(COL_USER_LAST_PERIOD_DATE, "");
+        values.put(COL_USER_PERIOD_DURATION, 5);
+        values.put(COL_USER_CYCLE_LENGTH, 28);
         values.put(COL_USER_STREAK_COUNT, 0);
         values.put(COL_USER_LAST_STREAK_DATE, "");
         values.put(COL_USER_CREATED_AT, new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date()));
@@ -257,10 +283,23 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
         public final String trustedContactEmail;
         public final String menstrualPhase;
         public final int streakCount;
+        public final boolean cycleTracking;
+        public final String lastPeriodDate;
+        public final int periodDurationDays;
+        public final int cycleLengthDays;
 
-        public UserProfile(long id, String fullName, String email, String phone, 
+        public UserProfile(long id, String fullName, String email, String phone,
                            String trustedContactName, String trustedContactPhone, String trustedContactEmail,
                            String menstrualPhase, int streakCount) {
+            this(id, fullName, email, phone, trustedContactName, trustedContactPhone,
+                    trustedContactEmail, menstrualPhase, streakCount, false, "", 5, 28);
+        }
+
+        public UserProfile(long id, String fullName, String email, String phone,
+                           String trustedContactName, String trustedContactPhone, String trustedContactEmail,
+                           String menstrualPhase, int streakCount,
+                           boolean cycleTracking, String lastPeriodDate,
+                           int periodDurationDays, int cycleLengthDays) {
             this.id = id;
             this.fullName = fullName != null ? fullName : "Antara Friend";
             this.email = email != null ? email : "";
@@ -270,6 +309,10 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
             this.trustedContactEmail = trustedContactEmail != null ? trustedContactEmail : "";
             this.menstrualPhase = menstrualPhase != null ? menstrualPhase : "not_tracking";
             this.streakCount = streakCount;
+            this.cycleTracking = cycleTracking;
+            this.lastPeriodDate = lastPeriodDate != null ? lastPeriodDate : "";
+            this.periodDurationDays = periodDurationDays > 0 ? periodDurationDays : 5;
+            this.cycleLengthDays = cycleLengthDays > 0 ? cycleLengthDays : 28;
         }
     }
 
@@ -299,8 +342,28 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
             int streakIdx = cursor.getColumnIndex(COL_USER_STREAK_COUNT);
             if (streakIdx != -1) streak = cursor.getInt(streakIdx);
 
+            boolean cycleTracking = false;
+            int ctIdx = cursor.getColumnIndex(COL_USER_CYCLE_TRACKING);
+            if (ctIdx != -1) cycleTracking = cursor.getInt(ctIdx) == 1;
+
+            String lastPeriodDate = "";
+            int lpIdx = cursor.getColumnIndex(COL_USER_LAST_PERIOD_DATE);
+            if (lpIdx != -1) {
+                String lp = cursor.getString(lpIdx);
+                if (lp != null) lastPeriodDate = lp;
+            }
+
+            int periodDays = 5;
+            int pdIdx = cursor.getColumnIndex(COL_USER_PERIOD_DURATION);
+            if (pdIdx != -1 && cursor.getInt(pdIdx) > 0) periodDays = cursor.getInt(pdIdx);
+
+            int cycleDays = 28;
+            int clIdx = cursor.getColumnIndex(COL_USER_CYCLE_LENGTH);
+            if (clIdx != -1 && cursor.getInt(clIdx) > 0) cycleDays = cursor.getInt(clIdx);
+
             cursor.close();
-            return new UserProfile(userId, name, email, phone, contactName, contactPhone, contactEmail, phase, streak);
+            return new UserProfile(userId, name, email, phone, contactName, contactPhone, contactEmail,
+                    phase, streak, cycleTracking, lastPeriodDate, periodDays, cycleDays);
         }
         if (cursor != null) cursor.close();
         return null;
@@ -332,11 +395,24 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
         return rows > 0;
     }
 
-    // Update Menstrual Phase
+    // Update Menstrual Cycle Settings
     public boolean updateMenstrualPhase(long userId, String phase) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues cv = new ContentValues();
         cv.put(COL_USER_MENSTRUAL_PHASE, phase != null ? phase : "not_tracking");
+        int rows = db.update(TABLE_USERS, cv, COL_USER_ID + "=?", new String[]{String.valueOf(userId)});
+        return rows > 0;
+    }
+
+    public boolean updateCycleSettings(long userId, boolean trackingEnabled, String lastPeriodDate,
+                                       int periodDurationDays, int cycleLengthDays, String computedPhase) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put(COL_USER_CYCLE_TRACKING, trackingEnabled ? 1 : 0);
+        cv.put(COL_USER_LAST_PERIOD_DATE, lastPeriodDate != null ? lastPeriodDate.trim() : "");
+        cv.put(COL_USER_PERIOD_DURATION, periodDurationDays);
+        cv.put(COL_USER_CYCLE_LENGTH, cycleLengthDays);
+        cv.put(COL_USER_MENSTRUAL_PHASE, computedPhase != null ? computedPhase : "not_tracking");
         int rows = db.update(TABLE_USERS, cv, COL_USER_ID + "=?", new String[]{String.valueOf(userId)});
         return rows > 0;
     }
@@ -359,6 +435,24 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
         boolean exists = (c != null && c.moveToFirst());
         if (c != null) c.close();
         return exists;
+    }
+
+    public String[] getNameAndPhoneByEmail(String email) {
+        if (email == null || email.trim().isEmpty()) return null;
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor c = db.query(TABLE_USERS, new String[]{COL_USER_NAME, COL_USER_PHONE},
+                COL_USER_EMAIL + "=?", new String[]{email.trim().toLowerCase(Locale.ROOT)},
+                null, null, null);
+        String[] result = null;
+        if (c != null && c.moveToFirst()) {
+            String n = c.getString(0);
+            String p = c.getString(1);
+            result = new String[]{n != null ? n : "", p != null ? p : ""};
+            c.close();
+        } else if (c != null) {
+            c.close();
+        }
+        return result;
     }
 
     public boolean updatePasswordByEmail(String email, String newPassword) {
@@ -426,6 +520,44 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
         long sessId = db.insert(TABLE_SESSIONS, null, cv);
         updateUserStreak(userId);
         return sessId;
+    }
+
+    // Insert or update an ongoing/completed session and replace its transcript messages atomically
+    public long saveOrUpdateSession(long existingSessionId, long userId, int durationMinutes, String category,
+                                    String dominantEmotion, String summary, int exchangesCount,
+                                    String emotionsLog, List<ChatMessage> messages) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        String now = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
+        ContentValues cv = new ContentValues();
+        cv.put(COL_SESS_USER_ID, userId);
+        cv.put(COL_SESS_DURATION, durationMinutes);
+        cv.put(COL_SESS_CATEGORY, category != null ? category : "daily_routine");
+        cv.put(COL_SESS_EMOTION, dominantEmotion != null ? dominantEmotion : "calm_grounded");
+        cv.put(COL_SESS_EMOTIONS_LOG, emotionsLog != null ? emotionsLog : "");
+        cv.put(COL_SESS_SUMMARY, summary != null ? summary : "");
+        cv.put(COL_SESS_EXCHANGES, exchangesCount);
+        cv.put(COL_SESS_COMPLETED_AT, now);
+        cv.put(COL_SESS_SYNCED, 0);
+
+        long sessionId = existingSessionId;
+        if (sessionId > 0) {
+            int updated = db.update(TABLE_SESSIONS, cv,
+                    COL_SESS_ID + "=? AND " + COL_SESS_USER_ID + "=?",
+                    new String[]{String.valueOf(sessionId), String.valueOf(userId)});
+            if (updated <= 0) {
+                sessionId = -1;
+            }
+        }
+        if (sessionId <= 0) {
+            sessionId = db.insert(TABLE_SESSIONS, null, cv);
+        }
+
+        if (sessionId > 0 && messages != null && !messages.isEmpty()) {
+            db.delete(TABLE_SESSION_MESSAGES, COL_MSG_SESSION_ID + "=?", new String[]{String.valueOf(sessionId)});
+            saveSessionMessages(sessionId, userId, messages);
+            updateUserStreak(userId);
+        }
+        return sessionId;
     }
 
     // Streak Calculation
@@ -706,101 +838,5 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
         cv.put(COL_SESS_COMPLETED_AT, completedAt != null ? completedAt : "");
         cv.put(COL_SESS_SYNCED, 1);
         return db.insert(TABLE_SESSIONS, null, cv);
-    }
-
-    // =========================================================================
-    // Evaluator & Admin Metrics (Option A: Discreet Teacher Dashboard)
-    // =========================================================================
-
-    public static class AdminUserSummary {
-        public final long id;
-        public final String name;
-        public final String email;
-        public final String phone;
-        public final int streak;
-        public final int sessionCount;
-        public final String createdAt;
-
-        public AdminUserSummary(long id, String name, String email, String phone, int streak, int sessionCount, String createdAt) {
-            this.id = id;
-            this.name = name != null && !name.isEmpty() ? name : "Anonymous Student";
-            this.email = email != null ? email : "";
-            this.phone = phone != null ? phone : "";
-            this.streak = streak;
-            this.sessionCount = sessionCount;
-            this.createdAt = createdAt != null && !createdAt.isEmpty() ? createdAt : "Recently";
-        }
-    }
-
-    public int getTotalUserCount() {
-        SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_USERS, null);
-        int count = 0;
-        if (cursor != null && cursor.moveToFirst()) {
-            count = cursor.getInt(0);
-            cursor.close();
-        }
-        return count;
-    }
-
-    public int getTotalSessionsCount() {
-        SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_SESSIONS, null);
-        int count = 0;
-        if (cursor != null && cursor.moveToFirst()) {
-            count = cursor.getInt(0);
-            cursor.close();
-        }
-        return count;
-    }
-
-    public List<AdminUserSummary> getAllUsersSummary() {
-        List<AdminUserSummary> list = new ArrayList<>();
-        SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.query(TABLE_USERS, null, null, null, null, null, COL_USER_ID + " ASC");
-
-        if (cursor != null && cursor.moveToFirst()) {
-            do {
-                long id = cursor.getLong(cursor.getColumnIndexOrThrow(COL_USER_ID));
-                String name = cursor.getString(cursor.getColumnIndexOrThrow(COL_USER_NAME));
-                String email = cursor.getString(cursor.getColumnIndexOrThrow(COL_USER_EMAIL));
-                String phone = cursor.getString(cursor.getColumnIndexOrThrow(COL_USER_PHONE));
-                int streak = cursor.getInt(cursor.getColumnIndexOrThrow(COL_USER_STREAK_COUNT));
-                String createdAt = cursor.getString(cursor.getColumnIndexOrThrow(COL_USER_CREATED_AT));
-
-                // Count sessions completed by this specific user
-                int sessCount = 0;
-                Cursor sCur = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_SESSIONS + " WHERE " + COL_SESS_USER_ID + "=?", new String[]{String.valueOf(id)});
-                if (sCur != null && sCur.moveToFirst()) {
-                    sessCount = sCur.getInt(0);
-                    sCur.close();
-                }
-
-                list.add(new AdminUserSummary(id, name, email, phone, streak, sessCount, createdAt));
-            } while (cursor.moveToNext());
-            cursor.close();
-        }
-        return list;
-    }
-
-    public long createDemoUser(String name, String email) {
-        SQLiteDatabase db = this.getWritableDatabase();
-        ContentValues cv = new ContentValues();
-        cv.put(COL_USER_NAME, name);
-        cv.put(COL_USER_EMAIL, email);
-        cv.put(COL_USER_PASSWORD, "demo_pass_123");
-        cv.put(COL_USER_PHONE, "+91 9876543210");
-        cv.put(COL_USER_CONTACT_NAME, "Mentor / Friend");
-        cv.put(COL_USER_CONTACT_PHONE, "+91 9876543211");
-        cv.put(COL_USER_STREAK_COUNT, 2);
-        cv.put(COL_USER_CREATED_AT, new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date()));
-        long newUserId = db.insertWithOnConflict(TABLE_USERS, null, cv, SQLiteDatabase.CONFLICT_IGNORE);
-        
-        // Add sample demo session if successfully inserted
-        if (newUserId != -1) {
-            saveSession(newUserId, 5, "daily_routine", "calm_grounded", 
-                    "Demo reflection completed for evaluator demonstration.", 4, "calm_grounded,reflective");
-        }
-        return newUserId;
     }
 }

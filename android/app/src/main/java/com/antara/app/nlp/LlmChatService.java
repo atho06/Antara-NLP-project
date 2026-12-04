@@ -105,15 +105,19 @@ public class LlmChatService {
         });
     }
 
-    private static String buildSystemPrompt(String category, String menstrualPhase) {
+    private static String buildSystemPrompt(String category, String cycleContext) {
         String topic = (category != null) ? category.replace('_', ' ') : "daily routine";
         StringBuilder sb = new StringBuilder();
         sb.append("You are Antara, a warm, gentle, grounded reflection companion for women. ");
         sb.append("You listen with empathy, never judge, never give medical diagnoses, and never sound robotic or clinical. ");
         sb.append("Focus topic: ").append(topic).append(". ");
-        if (menstrualPhase != null && !menstrualPhase.isEmpty() && !"not_tracking".equals(menstrualPhase)) {
-            sb.append("Optional cycle context (keep subtle and supportive, do not over-mention): ")
-              .append(menstrualPhase.replace('_', ' ')).append(". ");
+        if (cycleContext != null && !cycleContext.trim().isEmpty() && !"not_tracking".equals(cycleContext.trim())) {
+            if (cycleContext.contains("User cycle context:")) {
+                sb.append(cycleContext.trim()).append(" ");
+            } else {
+                sb.append("Cycle context (validate emotions gently around hormonal shifts, never dismiss them, never give medical diagnoses): ")
+                  .append(cycleContext.replace('_', ' ')).append(". ");
+            }
         }
         sb.append("Respond directly and thoughtfully to what the user just shared in 2-3 calm, natural sentences, ending with one gentle open question or reflection prompt. ");
         sb.append("Return ONLY valid JSON with this exact format: ");

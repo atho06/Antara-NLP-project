@@ -15,13 +15,15 @@ import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.antara.app.BuildConfig;
 import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.data.CloudConfig;
 import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.DraftSessionManager;
 import com.antara.app.data.SessionManager;
+import com.antara.app.data.SmsService;
+import com.antara.app.utils.CycleTrackerHelper;
 import com.antara.app.utils.EmergencyContactHelper;
-import com.antara.app.utils.EvaluatorDashboardHelper;
 import com.antara.app.utils.ThemeHelper;
 
 import java.util.Random;
@@ -90,13 +92,13 @@ public class SettingsActivity extends AppCompatActivity {
 
         TextView tvSettingsVersion = findViewById(R.id.tv_settings_version);
         if (tvSettingsVersion != null) {
-            tvSettingsVersion.setOnClickListener(v -> EvaluatorDashboardHelper.onVersionTapped(SettingsActivity.this, dbHelper));
+            tvSettingsVersion.setText("Version " + BuildConfig.VERSION_NAME);
         }
 
         loadProfileData();
 
-        btnEditProfile.setOnClickListener(v -> promptEmailVerificationForAction("personal details", this::showEditProfileDialog));
-        btnEditContact.setOnClickListener(v -> promptEmailVerificationForAction("support contact", this::showEditEmergencyContactDialog));
+        btnEditProfile.setOnClickListener(v -> promptVerificationForAction("updating personal details", this::showEditProfileDialog));
+        btnEditContact.setOnClickListener(v -> promptVerificationForAction("updating support contact", this::showEditEmergencyContactDialog));
 
         View rowFeedback = findViewById(R.id.row_settings_feedback);
         View rowAbout = findViewById(R.id.row_settings_about);
@@ -119,8 +121,15 @@ public class SettingsActivity extends AppCompatActivity {
         }
 
         if (btnDeleteAccount != null) {
-            btnDeleteAccount.setOnClickListener(v -> showDeleteAccountDialog());
+            btnDeleteAccount.setOnClickListener(v ->
+                    promptVerificationForAction("permanently deleting your account", this::showDeleteAccountDialog));
         }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        SmsService.onRequestPermissionsResult(requestCode, grantResults);
     }
 
     private void showDeleteAccountDialog() {
@@ -247,30 +256,20 @@ public class SettingsActivity extends AppCompatActivity {
             }
 
             if (tvCurrentCycle != null) {
-                tvCurrentCycle.setText(formatCyclePhase(profile.menstrualPhase));
+                CycleTrackerHelper.CycleInfo cycleInfo = CycleTrackerHelper.computeCycleInfo(profile);
+                tvCurrentCycle.setText(cycleInfo.phaseDisplay);
             }
         }
     }
 
-    private String formatCyclePhase(String phaseKey) {
-        if (phaseKey == null || phaseKey.equals("not_tracking") || phaseKey.isEmpty()) {
-            return "Not tracking • Optional";
-        } else if (phaseKey.equals("menstrual_period")) {
-            return "Menstrual phase • Rest and care";
-        } else if (phaseKey.equals("follicular")) {
-            return "Follicular phase • Rising energy";
-        } else if (phaseKey.equals("ovulation")) {
-            return "Ovulation phase • Steady energy";
-        } else if (phaseKey.equals("luteal_pms")) {
-            return "Luteal / PMS phase • Extra gentleness";
-        }
-        return phaseKey.replace('_', ' ');
-    }
-
-    private void promptEmailVerificationForAction(final String actionTarget, final Runnable onVerifiedSuccess) {
-        EmergencyContactHelper.verifyUserEmailBeforeAction(
+    private void promptVerificationForAction(final String actionTarget, final Runnable onVerifiedSuccess) {
+        AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(sessionManager.getUserId());
+        String email = (profile != null && !profile.email.isEmpty()) ? profile.email : sessionManager.getUserEmail();
+        String phone = (profile != null) ? profile.phone : "";
+        EmergencyContactHelper.verifyUserBeforeAction(
                 this,
-                sessionManager.getUserEmail(),
+                email,
+                phone,
                 actionTarget,
                 onVerifiedSuccess
         );
@@ -386,50 +385,12 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void showCycleSelectionDialog() {
-        final String[] cycleLabels = new String[]{
-                "Not tracking",
-                "Menstrual phase (days 1-5: rest and care)",
-                "Follicular phase (days 6-13: rising energy)",
-                "Ovulation phase (days 14-17: steady energy)",
-                "Luteal / PMS phase (days 18-28: extra gentleness)"
-        };
-
-        final String[] cycleKeys = new String[]{
-                "not_tracking",
-                "menstrual_period",
-                "follicular",
-                "ovulation",
-                "luteal_pms"
-        };
-
-        long userId = sessionManager.getUserId();
-        AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
-        int currentIdx = 0;
-        if (profile != null && profile.menstrualPhase != null) {
-            for (int i = 0; i < cycleKeys.length; i++) {
-                if (cycleKeys[i].equalsIgnoreCase(profile.menstrualPhase)) {
-                    currentIdx = i;
-                    break;
-                }
-            }
-        }
-
-        final int[] selected = new int[]{currentIdx};
-
-        new AlertDialog.Builder(this)
-                .setTitle("Current cycle phase")
-                .setSingleChoiceItems(cycleLabels, currentIdx, (dialog, which) -> selected[0] = which)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    String chosenKey = cycleKeys[selected[0]];
-                    dbHelper.updateMenstrualPhase(userId, chosenKey);
-                    CloudSyncManager.syncUserNowAsync(SettingsActivity.this, userId, null);
-                    if (tvCurrentCycle != null) {
-                        tvCurrentCycle.setText(formatCyclePhase(chosenKey));
-                    }
-                    Toast.makeText(SettingsActivity.this, "Cycle phase updated.", Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        CycleTrackerHelper.showCycleSetupDialog(
+                this,
+                sessionManager.getUserId(),
+                dbHelper,
+                this::loadProfileData
+        );
     }
 
     private int dpToPx(int dp) {

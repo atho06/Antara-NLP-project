@@ -18,6 +18,7 @@ import com.antara.app.data.CloudConfig;
 import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.EmailService;
 import com.antara.app.data.SessionManager;
+import com.antara.app.data.SmsService;
 import com.antara.app.utils.PasswordToggleHelper;
 import com.antara.app.utils.ThemeHelper;
 
@@ -132,7 +133,7 @@ public class LoginActivity extends AppCompatActivity {
                 btnSendCode.setEnabled(false);
                 btnSendCode.setText("Checking...");
 
-                CloudSyncManager.checkUserExistsAsync(LoginActivity.this, targetEmail, (exists, fullName) -> {
+                CloudSyncManager.checkUserContactAsync(LoginActivity.this, targetEmail, (exists, fullName, phone) -> {
                     if (!exists) {
                         btnSendCode.setEnabled(true);
                         btnSendCode.setText("Send code");
@@ -140,23 +141,74 @@ public class LoginActivity extends AppCompatActivity {
                         return;
                     }
 
-                    final String otp = generateOtp();
-                    btnSendCode.setText("Sending...");
-                    EmailService.sendPasswordResetOtpEmailAsync(LoginActivity.this, targetEmail, fullName, otp, (sent, msg) -> {
+                    boolean hasPhone = phone != null && phone.replaceAll("[^0-9]", "").length() >= 7;
+                    if (hasPhone) {
                         btnSendCode.setEnabled(true);
                         btnSendCode.setText("Send code");
-                        if (sent) {
-                            emailDialog.dismiss();
-                            showResetCodeAndNewPasswordDialog(targetEmail, fullName, otp);
-                        } else {
-                            EmailService.showEmailErrorDialog(LoginActivity.this, msg);
-                        }
-                    });
+                        new AlertDialog.Builder(LoginActivity.this)
+                                .setTitle("Choose reset method")
+                                .setMessage("Where should we send your 6-digit password reset code?")
+                                .setPositiveButton("Email (" + targetEmail + ")", (d, w) ->
+                                        sendResetEmailOtp(emailDialog, targetEmail, fullName))
+                                .setNeutralButton("SMS (" + phone + ")", (d, w) -> {
+                                    final String otp = generateOtp();
+                                    SmsService.sendSmsWithPermission(
+                                            LoginActivity.this,
+                                            phone,
+                                            "Your Antara password reset code is: " + otp,
+                                            (sent, detail) -> {
+                                                if (sent) {
+                                                    emailDialog.dismiss();
+                                                    showResetCodeAndNewPasswordDialog(targetEmail, fullName, otp);
+                                                } else {
+                                                    new AlertDialog.Builder(LoginActivity.this)
+                                                            .setTitle("Couldn't send SMS")
+                                                            .setMessage(detail)
+                                                            .setPositiveButton("OK", null)
+                                                            .show();
+                                                }
+                                            });
+                                })
+                                .setNegativeButton("Cancel", null)
+                                .show();
+                    } else {
+                        final String otp = generateOtp();
+                        btnSendCode.setText("Sending...");
+                        EmailService.sendPasswordResetOtpEmailAsync(LoginActivity.this, targetEmail, fullName, otp, (sent, msg) -> {
+                            btnSendCode.setEnabled(true);
+                            btnSendCode.setText("Send code");
+                            if (sent) {
+                                emailDialog.dismiss();
+                                showResetCodeAndNewPasswordDialog(targetEmail, fullName, otp);
+                            } else {
+                                EmailService.showEmailErrorDialog(LoginActivity.this, msg);
+                            }
+                        });
+                    }
                 });
             });
         });
 
         emailDialog.show();
+    }
+
+    private void sendResetEmailOtp(final AlertDialog emailDialog, final String targetEmail, final String fullName) {
+        final String otp = generateOtp();
+        Toast.makeText(this, "Sending reset code to " + targetEmail + "...", Toast.LENGTH_SHORT).show();
+        EmailService.sendPasswordResetOtpEmailAsync(this, targetEmail, fullName, otp, (sent, msg) -> {
+            if (sent) {
+                if (emailDialog.isShowing()) emailDialog.dismiss();
+                showResetCodeAndNewPasswordDialog(targetEmail, fullName, otp);
+            } else {
+                EmailService.showEmailErrorDialog(LoginActivity.this, msg);
+            }
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        SmsService.onRequestPermissionsResult(requestCode, grantResults);
     }
 
     private void showResetCodeAndNewPasswordDialog(final String targetEmail, final String fullName, final String expectedOtp) {

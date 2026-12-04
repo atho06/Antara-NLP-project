@@ -48,27 +48,43 @@ public class CloudSyncManager {
         void onResult(boolean exists, String fullName);
     }
 
+    public interface UserContactCallback {
+        void onResult(boolean exists, String fullName, String phone);
+    }
+
     public static void checkUserExistsAsync(final Context context,
                                             final String email,
                                             final UserExistsCallback callback) {
+        checkUserContactAsync(context, email, (exists, fullName, phone) -> {
+            if (callback != null) callback.onResult(exists, fullName);
+        });
+    }
+
+    public static void checkUserContactAsync(final Context context,
+                                             final String email,
+                                             final UserContactCallback callback) {
         final Context appCtx = context.getApplicationContext();
         final String normEmail = email != null ? email.trim().toLowerCase(Locale.ROOT) : "";
         EXECUTOR.execute(() -> {
             AntaraDatabaseHelper dbHelper = new AntaraDatabaseHelper(appCtx);
-            boolean exists = dbHelper.isEmailExists(normEmail);
-            String foundName = "";
+            String[] localInfo = dbHelper.getNameAndPhoneByEmail(normEmail);
+            boolean exists = (localInfo != null);
+            String foundName = exists ? localInfo[0] : "";
+            String foundPhone = exists ? localInfo[1] : "";
 
-            if (!exists && CloudConfig.isConfigured(appCtx) && !normEmail.isEmpty()) {
+            if ((!exists || foundPhone.isEmpty()) && CloudConfig.isConfigured(appCtx) && !normEmail.isEmpty()) {
                 try {
                     String query = "/rest/v1/antara_users?email=eq."
                             + URLEncoder.encode(normEmail, "UTF-8")
-                            + "&select=email,full_name";
+                            + "&select=email,full_name,phone";
                     String resp = httpRequest(appCtx, "GET", query, null, null);
                     if (resp != null && resp.startsWith("[")) {
                         JSONArray arr = new JSONArray(resp);
                         if (arr.length() > 0) {
                             exists = true;
-                            foundName = arr.getJSONObject(0).optString("full_name", "");
+                            JSONObject u = arr.getJSONObject(0);
+                            if (foundName.isEmpty()) foundName = u.optString("full_name", "");
+                            if (foundPhone.isEmpty()) foundPhone = u.optString("phone", "");
                         }
                     }
                 } catch (Exception ignored) {}
@@ -76,8 +92,9 @@ public class CloudSyncManager {
 
             final boolean finalExists = exists;
             final String finalName = foundName;
+            final String finalPhone = foundPhone;
             MAIN_HANDLER.post(() -> {
-                if (callback != null) callback.onResult(finalExists, finalName);
+                if (callback != null) callback.onResult(finalExists, finalName, finalPhone);
             });
         });
     }

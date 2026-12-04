@@ -24,6 +24,7 @@ import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.data.DraftSessionManager;
 import com.antara.app.data.SessionManager;
 import com.antara.app.models.SessionRecord;
+import com.antara.app.utils.CycleTrackerHelper;
 import com.antara.app.utils.ThemeHelper;
 
 import java.text.SimpleDateFormat;
@@ -136,7 +137,7 @@ public class MainActivity extends AppCompatActivity {
             String firstName = rawName.trim().split("\\s+")[0];
             tvUserName.setText("Hi, " + firstName + ".");
         } else {
-            tvUserName.setText("Hi, Athira.");
+            tvUserName.setText("Hi, friend.");
         }
 
         // Duration pill selection setup
@@ -147,6 +148,7 @@ public class MainActivity extends AppCompatActivity {
                 "Daily routine",
                 "Stress and overwhelm",
                 "Low energy or sadness",
+                "Cycle & hormonal mood",
                 "Relationships",
                 "General reflection"
         };
@@ -165,8 +167,9 @@ public class MainActivity extends AppCompatActivity {
                 if (catPos == 0) categoryKey = "daily_routine";
                 else if (catPos == 1) categoryKey = "stress";
                 else if (catPos == 2) categoryKey = "sadness";
-                else if (catPos == 3) categoryKey = "relationships";
-                else if (catPos == 4) categoryKey = "general";
+                else if (catPos == 3) categoryKey = "cycle_mood";
+                else if (catPos == 4) categoryKey = "relationships";
+                else if (catPos == 5) categoryKey = "general";
 
                 Intent intent = new Intent(MainActivity.this, ChatActivity.class);
                 intent.putExtra("duration_minutes", durationMins);
@@ -227,7 +230,12 @@ public class MainActivity extends AppCompatActivity {
             cardCycleSupport.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    openMusicApp();
+                    CycleTrackerHelper.showCycleSetupDialog(
+                            MainActivity.this,
+                            sessionManager.getUserId(),
+                            dbHelper,
+                            () -> setupDashboardComponents()
+                    );
                 }
             });
         }
@@ -327,25 +335,22 @@ public class MainActivity extends AppCompatActivity {
 
         // Cycle rhythm and music
         AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
-        if (profile != null && profile.menstrualPhase != null && !profile.menstrualPhase.equals("not_tracking")) {
+        CycleTrackerHelper.CycleInfo cycleInfo = CycleTrackerHelper.computeCycleInfo(profile);
+        if (cycleInfo.trackingEnabled && !"not_tracking".equals(cycleInfo.phaseKey)) {
             if (tvCycleHomeTitle != null) {
-                tvCycleHomeTitle.setText("Moving with your cycle");
+                tvCycleHomeTitle.setText(cycleInfo.cycleDay > 0
+                        ? "Cycle Day " + cycleInfo.cycleDay + " of " + cycleInfo.cycleLengthDays
+                        : "Moving with your cycle");
             }
             if (tvCycleHomeTip != null) {
-                if (profile.menstrualPhase.contains("period")) {
-                    tvCycleHomeTip.setText("Energy can feel lower right now. Calming music • Opens your music app");
-                } else if (profile.menstrualPhase.contains("luteal")) {
-                    tvCycleHomeTip.setText("Things can feel a little heavier during luteal phase. Calming music • Opens your music app");
-                } else {
-                    tvCycleHomeTip.setText("Calming music • Opens your music app");
-                }
+                tvCycleHomeTip.setText(cycleInfo.homeTip + " (Tap to update cycle)");
             }
         } else {
             if (tvCycleHomeTitle != null) {
-                tvCycleHomeTitle.setText("Find your softer rhythm");
+                tvCycleHomeTitle.setText("Track your cycle softly");
             }
             if (tvCycleHomeTip != null) {
-                tvCycleHomeTip.setText("Calming music • Opens your music app");
+                tvCycleHomeTip.setText("Tap to set last period date & length for cycle-aware support");
             }
         }
     }
@@ -380,26 +385,26 @@ public class MainActivity extends AppCompatActivity {
         long userId = sessionManager.getUserId();
         if (DraftSessionManager.hasActiveDraft(this, userId)) {
             long leftTimestamp = DraftSessionManager.getDraftLeftTimestamp(this, userId);
-            long diffMs = System.currentTimeMillis() - leftTimestamp;
-            if (diffMs >= 2 * 60 * 1000) {
-                DraftSessionManager.DraftSession draft = DraftSessionManager.getDraft(this, userId);
-                if (draft != null && cardResumeSession != null) {
-                    cardResumeSession.setVisibility(View.VISIBLE);
-                    long minutesAgo = diffMs / (60 * 1000);
-                    if (tvResumeTimeAgo != null) {
-                        if (minutesAgo < 60) {
-                            tvResumeTimeAgo.setText("Paused " + minutesAgo + "m ago");
-                        } else {
-                            long hoursAgo = minutesAgo / 60;
-                            tvResumeTimeAgo.setText("Paused " + hoursAgo + "h ago");
-                        }
+            long diffMs = Math.max(0, System.currentTimeMillis() - leftTimestamp);
+            DraftSessionManager.DraftSession draft = DraftSessionManager.getDraft(this, userId);
+            if (draft != null && cardResumeSession != null) {
+                cardResumeSession.setVisibility(View.VISIBLE);
+                long minutesAgo = diffMs / (60 * 1000);
+                if (tvResumeTimeAgo != null) {
+                    if (minutesAgo < 1) {
+                        tvResumeTimeAgo.setText("Paused just now");
+                    } else if (minutesAgo < 60) {
+                        tvResumeTimeAgo.setText("Paused " + minutesAgo + "m ago");
+                    } else {
+                        long hoursAgo = minutesAgo / 60;
+                        tvResumeTimeAgo.setText("Paused " + hoursAgo + "h ago");
                     }
-                    if (tvResumeDetails != null) {
-                        tvResumeDetails.setText("You stepped away from your " + draft.category.replace('_', ' ')
-                                + " reflection. You can pick up where you left off whenever you're ready.");
-                    }
-                    return;
                 }
+                if (tvResumeDetails != null) {
+                    tvResumeDetails.setText("You stepped away from your " + draft.category.replace('_', ' ')
+                            + " reflection. You can pick up where you left off whenever you're ready.");
+                }
+                return;
             }
         }
         if (cardResumeSession != null) {

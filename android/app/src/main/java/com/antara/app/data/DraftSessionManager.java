@@ -20,24 +20,34 @@ public class DraftSessionManager {
     private static final String KEY_ELAPSED = "draft_elapsed_";
     private static final String KEY_TIMESTAMP = "draft_left_timestamp_";
     private static final String KEY_MESSAGES = "draft_messages_";
+    private static final String KEY_SESSION_ID = "draft_session_id_";
 
     public static class DraftSession {
         public final String category;
         public final int durationMinutes;
         public final int secondsElapsed;
         public final long leftAtTimestamp;
+        public final long sessionId;
         public final List<ChatMessage> messages;
 
-        public DraftSession(String category, int durationMinutes, int secondsElapsed, long leftAtTimestamp, List<ChatMessage> messages) {
+        public DraftSession(String category, int durationMinutes, int secondsElapsed,
+                            long leftAtTimestamp, long sessionId, List<ChatMessage> messages) {
             this.category = category;
             this.durationMinutes = durationMinutes;
             this.secondsElapsed = secondsElapsed;
             this.leftAtTimestamp = leftAtTimestamp;
+            this.sessionId = sessionId;
             this.messages = messages;
         }
     }
 
-    public static void saveDraft(Context context, long userId, String category, int durationMinutes, int secondsElapsed, List<ChatMessage> messages) {
+    public static void saveDraft(Context context, long userId, String category,
+                                 int durationMinutes, int secondsElapsed, List<ChatMessage> messages) {
+        saveDraft(context, userId, -1L, category, durationMinutes, secondsElapsed, messages);
+    }
+
+    public static void saveDraft(Context context, long userId, long sessionId, String category,
+                                 int durationMinutes, int secondsElapsed, List<ChatMessage> messages) {
         if (userId <= 0 || messages == null || messages.size() < 2) return;
 
         SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
@@ -60,6 +70,7 @@ public class DraftSessionManager {
         editor.putInt(KEY_DURATION + userId, durationMinutes);
         editor.putInt(KEY_ELAPSED + userId, secondsElapsed);
         editor.putLong(KEY_TIMESTAMP + userId, System.currentTimeMillis());
+        editor.putLong(KEY_SESSION_ID + userId, sessionId);
         editor.putString(KEY_MESSAGES + userId, arr.toString());
         editor.apply();
     }
@@ -83,6 +94,7 @@ public class DraftSessionManager {
         int duration = prefs.getInt(KEY_DURATION + userId, 5);
         int elapsed = prefs.getInt(KEY_ELAPSED + userId, 0);
         long timestamp = prefs.getLong(KEY_TIMESTAMP + userId, 0);
+        long sessionId = prefs.getLong(KEY_SESSION_ID + userId, -1L);
         String jsonStr = prefs.getString(KEY_MESSAGES + userId, "[]");
 
         List<ChatMessage> list = new ArrayList<>();
@@ -98,7 +110,7 @@ public class DraftSessionManager {
             }
         } catch (Exception ignored) {}
 
-        return new DraftSession(category, duration, elapsed, timestamp, list);
+        return new DraftSession(category, duration, elapsed, timestamp, sessionId, list);
     }
 
     public static void clearDraft(Context context, long userId) {
@@ -109,6 +121,7 @@ public class DraftSessionManager {
         editor.remove(KEY_DURATION + userId);
         editor.remove(KEY_ELAPSED + userId);
         editor.remove(KEY_TIMESTAMP + userId);
+        editor.remove(KEY_SESSION_ID + userId);
         editor.remove(KEY_MESSAGES + userId);
         editor.apply();
     }

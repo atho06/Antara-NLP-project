@@ -19,6 +19,7 @@ import com.antara.app.data.CloudConfig;
 import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.EmailService;
 import com.antara.app.data.SessionManager;
+import com.antara.app.data.SmsService;
 import com.antara.app.utils.EmergencyContactHelper;
 import com.antara.app.utils.PasswordToggleHelper;
 import com.antara.app.utils.ThemeHelper;
@@ -86,6 +87,39 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
+        boolean hasValidPhone = phone.replaceAll("[^0-9]", "").length() >= 7;
+        boolean hasEmailService = CloudConfig.isEmailJsConfigured(this) || CloudConfig.isConfigured(this);
+
+        if (hasEmailService && hasValidPhone) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Choose verification method")
+                    .setMessage("How would you like to verify your account before registering?")
+                    .setPositiveButton("Email (" + email + ")", (d, w) ->
+                            startEmailSignupVerification(name, email, password, phone, contactName, contactPhone, contactEmail))
+                    .setNeutralButton("SMS (" + phone + ")", (d, w) ->
+                            EmergencyContactHelper.startSmsVerification(
+                                    RegisterActivity.this,
+                                    phone,
+                                    "creating your account",
+                                    () -> completeRegistration(name, email, password, phone, contactName, contactPhone, contactEmail, true)))
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        } else if (hasEmailService) {
+            startEmailSignupVerification(name, email, password, phone, contactName, contactPhone, contactEmail);
+        } else if (hasValidPhone) {
+            EmergencyContactHelper.startSmsVerification(
+                    RegisterActivity.this,
+                    phone,
+                    "creating your account",
+                    () -> completeRegistration(name, email, password, phone, contactName, contactPhone, contactEmail, true));
+        } else {
+            EmergencyContactHelper.showEmailServiceNotConfiguredDialog(this, () -> handleRegister());
+        }
+    }
+
+    private void startEmailSignupVerification(final String name, final String email, final String password,
+                                              final String phone, final String contactName,
+                                              final String contactPhone, final String contactEmail) {
         if (CloudConfig.isEmailJsConfigured(this)) {
             final String otp = generateOtp();
             btnSubmit.setEnabled(false);
@@ -111,9 +145,13 @@ public class RegisterActivity extends AppCompatActivity {
                     Toast.makeText(RegisterActivity.this, "Could not send verification email. Check your internet and Supabase Auth settings.", Toast.LENGTH_LONG).show();
                 }
             });
-        } else {
-            EmergencyContactHelper.showEmailServiceNotConfiguredDialog(this, () -> handleRegister());
         }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        SmsService.onRequestPermissionsResult(requestCode, grantResults);
     }
 
     private String generateOtp() {
@@ -206,9 +244,19 @@ public class RegisterActivity extends AppCompatActivity {
 
     private void completeRegistration(String name, String email, String password, String phone,
                                       String contactName, String contactPhone, String contactEmail) {
+        completeRegistration(name, email, password, phone, contactName, contactPhone, contactEmail, false);
+    }
+
+    private void completeRegistration(String name, String email, String password, String phone,
+                                      String contactName, String contactPhone, String contactEmail,
+                                      boolean verifiedViaSms) {
         long userId = dbHelper.registerUser(name, email, password, phone, contactName, contactPhone, contactEmail);
         if (userId != -1) {
-            dbHelper.setVerification(userId, AntaraDatabaseHelper.COL_USER_EMAIL_VERIFIED, true);
+            if (verifiedViaSms) {
+                dbHelper.setVerification(userId, AntaraDatabaseHelper.COL_USER_PHONE_VERIFIED, true);
+            } else {
+                dbHelper.setVerification(userId, AntaraDatabaseHelper.COL_USER_EMAIL_VERIFIED, true);
+            }
             boolean hasEmergencyContact = !contactPhone.isEmpty() || !contactEmail.isEmpty();
             if (hasEmergencyContact) {
                 dbHelper.setVerification(userId, AntaraDatabaseHelper.COL_USER_CONTACT_VERIFIED, true);
@@ -218,7 +266,7 @@ public class RegisterActivity extends AppCompatActivity {
                     phone, contactName, contactPhone, contactEmail);
 
             sessionManager.setLogin(userId, name, email);
-            Toast.makeText(this, "Email verified. Welcome to Antara.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, verifiedViaSms ? "Phone verified. Welcome to Antara." : "Email verified. Welcome to Antara.", Toast.LENGTH_SHORT).show();
 
             if (hasEmergencyContact) {
                 EmergencyContactHelper.notifyEmergencyContact(

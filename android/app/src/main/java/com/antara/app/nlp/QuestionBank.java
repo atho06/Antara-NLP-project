@@ -59,7 +59,19 @@ public class QuestionBank {
                 )
         ));
 
-        // 2. Stress & Overwhelm
+        // 2. Cycle & Hormonal Mood
+        CATEGORIES.put("cycle_mood", Arrays.asList(
+                new QuestionItem(
+                        "How is your body and emotional energy feeling with your cycle right now?",
+                        Arrays.asList("Crampy or physically tired", "Extra emotional or sensitive", "Irritable or easily overwhelmed", "Surprisingly steady", "I'd like to track my cycle")
+                ),
+                new QuestionItem(
+                        "When emotions feel heavier around your period or PMS days, what feels hardest to carry?",
+                        Arrays.asList("Tears out of nowhere", "Feeling misunderstood", "Physical fatigue & aches", "Guilt for slowing down")
+                )
+        ));
+
+        // 3. Stress & Overwhelm
         CATEGORIES.put("stress", Arrays.asList(
                 new QuestionItem(
                         "When work or daily pressure builds up, what does that feel like in your mind and body?",

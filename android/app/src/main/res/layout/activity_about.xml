@@ -206,7 +206,7 @@
 
         </LinearLayout>
 
-        <!-- Version footer (tap 5 times for Evaluator Dashboard) -->
+        <!-- Version footer -->
         <TextView
             android:id="@+id/tv_about_version"
             style="@style/Antara.Text.Caption"
@@ -216,7 +216,7 @@
             android:layout_marginTop="@dimen/space_xl"
             android:gravity="center"
             android:padding="@dimen/space_s"
-            android:text="Antara • Version 1.0.0\nOn-device reflection companion" />
+            android:text="Antara • Version 1.3\nPrivate AI reflection companion" />
 
     </LinearLayout>
 

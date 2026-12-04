@@ -47,7 +47,7 @@
                 android:layout_centerVertical="true"
                 android:layout_marginEnd="68dp"
                 android:layout_alignParentEnd="true"
-                android:text="Offline • Private"
+                android:text="PII-Scrubbed • Private"
                 android:textColor="@color/text_muted" />
 
             <Button

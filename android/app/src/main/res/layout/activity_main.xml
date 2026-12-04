@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Screen 01 - Home (Approved Framer UI Redesign)
-    Light, Dark, and Soft Pastel atmosphere responsive.
+    Light and Dark atmosphere responsive.
     Preserves all existing local logic and draft resume state.
 -->
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -171,7 +171,7 @@
                     android:layout_height="wrap_content"
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
-                    android:text="Offline • Private"
+                    android:text="Private &amp; Protected"
                     android:textColor="@color/text_muted" />
             </RelativeLayout>
 
@@ -189,8 +189,8 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Hi, Athira."
-                    tools:text="Hi, Athira." />
+                    android:text="Hi, friend."
+                    tools:text="Hi, friend." />
 
                 <Button
                     android:id="@+id/btn_sos_header"
