@@ -121,28 +121,92 @@ public class LlmChatService {
         return sb.toString();
     }
 
+    private static final String[] GEMINI_MODELS = {
+            "gemini-3.5-flash-lite",
+            "gemini-2.5-flash-lite"
+    };
+
     private static String callGemini(String apiKey,
                                      String systemPrompt,
                                      List<ChatMessage> messages) throws Exception {
-        String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+        // Normalize conversation turns:
+        // 1. Merge consecutive messages of the same role.
+        // 2. Move any leading model turns into systemPrompt so contents starts with "user".
+        // 3. Ensure contents ends with a "user" turn (never prefilled model output).
+        List<String> normRoles = new ArrayList<>();
+        List<String> normTexts = new ArrayList<>();
+        for (ChatMessage m : messages) {
+            if (m == null || m.getText() == null) continue;
+            String text = m.getText().trim();
+            if (text.isEmpty()) continue;
+            String role = m.isUser() ? "user" : "model";
+            int lastIdx = normRoles.size() - 1;
+            if (lastIdx >= 0 && normRoles.get(lastIdx).equals(role)) {
+                normTexts.set(lastIdx, normTexts.get(lastIdx) + "\n\n" + text);
+            } else {
+                normRoles.add(role);
+                normTexts.add(text);
+            }
+        }
+
+        String effectiveSystemPrompt = systemPrompt;
+        while (!normRoles.isEmpty() && "model".equals(normRoles.get(0))) {
+            String opening = normTexts.remove(0);
+            normRoles.remove(0);
+            effectiveSystemPrompt += "\nContext (opening message already shown to user): " + opening;
+        }
+        while (!normRoles.isEmpty() && "model".equals(normRoles.get(normRoles.size() - 1))) {
+            normRoles.remove(normRoles.size() - 1);
+            normTexts.remove(normTexts.size() - 1);
+        }
+        if (normRoles.isEmpty()) {
+            throw new Exception("Please type a message to start reflecting.");
+        }
 
         JSONObject body = new JSONObject();
         JSONObject sysInstr = new JSONObject();
         JSONArray sysParts = new JSONArray();
-        sysParts.put(new JSONObject().put("text", systemPrompt));
+        sysParts.put(new JSONObject().put("text", effectiveSystemPrompt));
         sysInstr.put("parts", sysParts);
         body.put("system_instruction", sysInstr);
 
         JSONArray contents = new JSONArray();
-        for (ChatMessage m : messages) {
+        for (int i = 0; i < normRoles.size(); i++) {
             JSONObject item = new JSONObject();
-            item.put("role", m.isUser() ? "user" : "model");
+            item.put("role", normRoles.get(i));
             JSONArray parts = new JSONArray();
-            parts.put(new JSONObject().put("text", m.getText()));
+            parts.put(new JSONObject().put("text", normTexts.get(i)));
             item.put("parts", parts);
             contents.put(item);
         }
         body.put("contents", contents);
+
+        Exception lastError = null;
+        for (int i = 0; i < GEMINI_MODELS.length; i++) {
+            try {
+                return callGeminiModel(apiKey, GEMINI_MODELS[i], body);
+            } catch (GeminiHttpException e) {
+                lastError = e;
+                boolean canRetryModel = (e.code == 404 || e.code == 503 || e.code == 429);
+                if (!canRetryModel || i == GEMINI_MODELS.length - 1) {
+                    throw e;
+                }
+            }
+        }
+        throw (lastError != null) ? lastError : new Exception("Unable to reach Gemini right now.");
+    }
+
+    private static class GeminiHttpException extends Exception {
+        final int code;
+
+        GeminiHttpException(int code, String message) {
+            super(message);
+            this.code = code;
+        }
+    }
+
+    private static String callGeminiModel(String apiKey, String model, JSONObject body) throws Exception {
+        String url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
 
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
         try {
@@ -166,7 +230,7 @@ public class LlmChatService {
                         errMsg = errJson.getJSONObject("error").optString("message", errBody);
                     }
                 } catch (Exception ignored) {}
-                throw new Exception("Gemini (" + code + "): " + errMsg);
+                throw new GeminiHttpException(code, "Gemini (" + code + ", " + model + "): " + errMsg);
             }
 
             String resp = readStream(conn.getInputStream());

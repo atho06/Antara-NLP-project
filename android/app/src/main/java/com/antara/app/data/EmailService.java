@@ -1,8 +1,11 @@
 package com.antara.app.data;
 
+import android.app.Activity;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+
+import androidx.appcompat.app.AlertDialog;
 
 import org.json.JSONObject;
 
@@ -93,10 +96,14 @@ public class EmailService {
             boolean sent = false;
             String errorDetail = null;
             try {
+                String safeName = (toName != null && !toName.trim().isEmpty()) ? toName.trim() : "Friend";
                 JSONObject params = new JSONObject();
                 params.put("to_email", toEmail.trim());
-                params.put("to_name", (toName != null && !toName.trim().isEmpty()) ? toName.trim() : "Friend");
+                params.put("email", toEmail.trim());
+                params.put("to_name", safeName);
+                params.put("name", safeName);
                 params.put("subject", subject);
+                params.put("title", subject);
                 params.put("message", messageBody);
                 params.put("otp_code", otpCode);
 
@@ -104,6 +111,10 @@ public class EmailService {
                 payload.put("service_id", CloudConfig.getEmailJsServiceId(appCtx));
                 payload.put("template_id", CloudConfig.getEmailJsTemplateId(appCtx));
                 payload.put("user_id", CloudConfig.getEmailJsPublicKey(appCtx));
+                String privateKey = CloudConfig.getEmailJsPrivateKey(appCtx);
+                if (!privateKey.isEmpty()) {
+                    payload.put("accessToken", privateKey);
+                }
                 payload.put("template_params", params);
 
                 HttpURLConnection conn = (HttpURLConnection) new URL("https://api.emailjs.com/api/v1.0/email/send").openConnection();
@@ -143,6 +154,21 @@ public class EmailService {
                 }
             });
         });
+    }
+
+    /**
+     * Displays a readable dialog when EmailJS delivery fails so exact HTTP error details are visible.
+     */
+    public static void showEmailErrorDialog(final Activity activity, final String detail) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        String safeDetail = (detail != null && !detail.trim().isEmpty())
+                ? detail.trim()
+                : "Could not send email right now. Please check your internet connection.";
+        new AlertDialog.Builder(activity)
+                .setTitle("Couldn't send email")
+                .setMessage("We couldn't deliver the email right now.\n\nDetails: " + safeDetail)
+                .setPositiveButton("OK", null)
+                .show();
     }
 
     private static String readStreamSafe(InputStream is) {

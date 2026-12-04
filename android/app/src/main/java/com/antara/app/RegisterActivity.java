@@ -94,7 +94,7 @@ public class RegisterActivity extends AppCompatActivity {
                 if (sent) {
                     showEmailVerificationDialog(false, otp, name, email, password, phone, contactName, contactPhone, contactEmail);
                 } else {
-                    Toast.makeText(RegisterActivity.this, msg, Toast.LENGTH_LONG).show();
+                    EmailService.showEmailErrorDialog(RegisterActivity.this, msg);
                 }
             });
         } else if (CloudConfig.isConfigured(this)) {
@@ -192,7 +192,7 @@ public class RegisterActivity extends AppCompatActivity {
                             dialog.dismiss();
                             showEmailVerificationDialog(false, newOtp, name, email, password, phone, contactName, contactPhone, contactEmail);
                         } else {
-                            Toast.makeText(RegisterActivity.this, msg, Toast.LENGTH_SHORT).show();
+                            EmailService.showEmailErrorDialog(RegisterActivity.this, msg);
                         }
                     });
                 }

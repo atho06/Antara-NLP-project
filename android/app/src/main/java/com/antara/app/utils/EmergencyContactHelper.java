@@ -44,7 +44,7 @@ public class EmergencyContactHelper {
                 if (sent) {
                     showVerificationDialog(activity, false, otp, safeEmail, actionTarget, onVerified);
                 } else {
-                    Toast.makeText(activity, msg, Toast.LENGTH_LONG).show();
+                    EmailService.showEmailErrorDialog(activity, msg);
                 }
             });
         } else if (CloudConfig.isConfigured(activity)) {
@@ -135,7 +135,7 @@ public class EmergencyContactHelper {
                             dialog.dismiss();
                             showVerificationDialog(activity, false, newOtp, userEmail, actionTarget, onVerified);
                         } else {
-                            Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show();
+                            EmailService.showEmailErrorDialog(activity, msg);
                         }
                     });
                 }
@@ -189,10 +189,12 @@ public class EmergencyContactHelper {
         // Automatically send real notification email in background if EmailJS is configured and email is provided
         if (!email.isEmpty() && CloudConfig.isEmailJsConfigured(activity)) {
             EmailService.sendEmergencyContactNoticeAsync(activity, email, safeContact, safeUser, (sent, msg) -> {
-                if (!activity.isFinishing()) {
-                    Toast.makeText(activity,
-                            sent ? "Notification email sent to " + email : "Could not auto-send email to " + email,
-                            Toast.LENGTH_LONG).show();
+                if (!activity.isFinishing() && !activity.isDestroyed()) {
+                    if (sent) {
+                        Toast.makeText(activity, "Notification email sent to " + email, Toast.LENGTH_LONG).show();
+                    } else {
+                        EmailService.showEmailErrorDialog(activity, msg);
+                    }
                 }
             });
         }

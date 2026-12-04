@@ -18,6 +18,7 @@ public class CloudConfig {
     public static final String DEFAULT_EMAILJS_SERVICE_ID = BuildConfig.EMAILJS_SERVICE_ID;
     public static final String DEFAULT_EMAILJS_TEMPLATE_ID = BuildConfig.EMAILJS_TEMPLATE_ID;
     public static final String DEFAULT_EMAILJS_PUBLIC_KEY = BuildConfig.EMAILJS_PUBLIC_KEY;
+    public static final String DEFAULT_EMAILJS_PRIVATE_KEY = BuildConfig.EMAILJS_PRIVATE_KEY;
 
     private static final String PREFS = "antara_cloud_config";
     private static final String KEY_URL = "supabase_url";
@@ -25,6 +26,7 @@ public class CloudConfig {
     private static final String KEY_EJS_SERVICE = "emailjs_service_id";
     private static final String KEY_EJS_TEMPLATE = "emailjs_template_id";
     private static final String KEY_EJS_PUBLIC = "emailjs_public_key";
+    private static final String KEY_EJS_PRIVATE = "emailjs_private_key";
 
     public static String getSupabaseUrl(Context context) {
         if (!DEFAULT_SUPABASE_URL.trim().isEmpty()) {
@@ -67,6 +69,11 @@ public class CloudConfig {
     public static String getEmailJsPublicKey(Context context) {
         if (!DEFAULT_EMAILJS_PUBLIC_KEY.trim().isEmpty()) return DEFAULT_EMAILJS_PUBLIC_KEY.trim();
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_EJS_PUBLIC, "").trim();
+    }
+
+    public static String getEmailJsPrivateKey(Context context) {
+        if (!DEFAULT_EMAILJS_PRIVATE_KEY.trim().isEmpty()) return DEFAULT_EMAILJS_PRIVATE_KEY.trim();
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_EJS_PRIVATE, "").trim();
     }
 
     public static void saveEmailJsConfig(Context context, String serviceId, String templateId, String publicKey) {

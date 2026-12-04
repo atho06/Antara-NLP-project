@@ -147,7 +147,7 @@ public class LoginActivity extends AppCompatActivity {
                             emailDialog.dismiss();
                             showResetCodeAndNewPasswordDialog(targetEmail, fullName, otp);
                         } else {
-                            Toast.makeText(LoginActivity.this, msg, Toast.LENGTH_LONG).show();
+                            EmailService.showEmailErrorDialog(LoginActivity.this, msg);
                         }
                     });
                 });
@@ -247,7 +247,7 @@ public class LoginActivity extends AppCompatActivity {
                         resetDialog.dismiss();
                         showResetCodeAndNewPasswordDialog(targetEmail, fullName, newOtp);
                     } else {
-                        Toast.makeText(LoginActivity.this, msg, Toast.LENGTH_LONG).show();
+                        EmailService.showEmailErrorDialog(LoginActivity.this, msg);
                     }
                 });
             });
