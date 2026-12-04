@@ -43,6 +43,7 @@ import com.antara.app.nlp.NLPEmotionAnalyzer;
 import com.antara.app.nlp.QuestionBank;
 import com.antara.app.utils.CycleTrackerHelper;
 import com.antara.app.utils.EmergencyContactHelper;
+import com.antara.app.utils.GroundingExerciseHelper;
 import com.antara.app.utils.ThemeHelper;
 
 import java.text.SimpleDateFormat;
@@ -88,6 +89,12 @@ public class ChatActivity extends AppCompatActivity {
     private boolean hasOfferedCycleSetupThisSession = false;
     private String pendingLastPeriodDate = "";
     private int pendingPeriodDays = 5;
+
+    // Post-session Grounding Exercise State (0 = inactive, 1 = offer, 2 = place, 3 = doing, 4 = check-in)
+    private boolean hasOfferedExerciseThisSession = false;
+    private int exerciseFlowStep = 0;
+    private GroundingExerciseHelper.Problem activeExerciseProblem = GroundingExerciseHelper.Problem.GENERAL_GROUNDING;
+    private GroundingExerciseHelper.ExercisePlan activeExercisePlan = null;
 
     private int durationMinutes;
     private String category;
@@ -213,7 +220,7 @@ public class ChatActivity extends AppCompatActivity {
         btnFinish.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                finishSession();
+                requestEndSession();
             }
         });
 
@@ -357,9 +364,19 @@ public class ChatActivity extends AppCompatActivity {
             }
         }
 
-        if (lower.contains("ready to finish") || lower.contains("finish session") || lower.contains("finish reflection")) {
+        if (lower.contains("ready to finish")
+                || lower.contains("finish session")
+                || lower.contains("finish reflection")
+                || lower.contains("not right now, finish")
+                || lower.contains("wrap up & view summary")) {
             isProcessingMessage = false;
             finishSession();
+            return;
+        }
+
+        if (exerciseFlowStep == 3 && lower.contains("guided breathing")) {
+            isProcessingMessage = false;
+            GroundingExerciseHelper.showGuidedBreathingPacer(this, activeExercisePlan, this::askPostExerciseCheckIn);
             return;
         }
 
@@ -426,6 +443,11 @@ public class ChatActivity extends AppCompatActivity {
 
         if (cycleOnboardingStep > 0) {
             handleCycleOnboardingReply(userText);
+            return;
+        }
+
+        if (exerciseFlowStep > 0) {
+            handleExerciseFlowReply(userText);
             return;
         }
 
@@ -1120,7 +1142,7 @@ public class ChatActivity extends AppCompatActivity {
                         Toast.makeText(ChatActivity.this, "Switched to open reflection.", Toast.LENGTH_SHORT).show();
                         break;
                     case 4:
-                        finishSession();
+                        requestEndSession();
                         break;
                 }
             });
@@ -1280,6 +1302,113 @@ public class ChatActivity extends AppCompatActivity {
             } catch (Exception ignored) {}
         }
         return null;
+    }
+
+    private void requestEndSession() {
+        if (isSessionFinished || !hasUserMessage() || hasOfferedExerciseThisSession) {
+            finishSession();
+            return;
+        }
+        hasOfferedExerciseThisSession = true;
+        offerPostSessionExercise();
+    }
+
+    private void offerPostSessionExercise() {
+        long userId = sessionManager.getUserId();
+        AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
+        CycleTrackerHelper.CycleInfo cycleInfo = CycleTrackerHelper.computeCycleInfo(profile);
+        String dominant = !emotionsLog.isEmpty() ? emotionsLog.get(emotionsLog.size() - 1) : "reflective";
+
+        activeExerciseProblem = GroundingExerciseHelper.detectProblem(category, dominant, cycleInfo.phaseKey);
+        exerciseFlowStep = 1;
+
+        messageList.add(new ChatMessage(GroundingExerciseHelper.describeProblemOffer(activeExerciseProblem), false));
+        chatAdapter.notifyLastMessageInserted();
+        rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+        displayOptionButtons(Arrays.asList("Yes, I'm ready for an exercise", "Not right now, finish session"));
+    }
+
+    private void handleExerciseFlowReply(String userText) {
+        String lower = userText.toLowerCase(Locale.ROOT).trim();
+
+        if (exerciseFlowStep == 1) {
+            if (lower.contains("no") || lower.contains("skip") || lower.contains("finish") || lower.contains("later")) {
+                exerciseFlowStep = 0;
+                finishSession();
+                return;
+            }
+            exerciseFlowStep = 2;
+            messageList.add(new ChatMessage(
+                    "Where are you right now so I can match the exercise to your surroundings?",
+                    false
+            ));
+            chatAdapter.notifyLastMessageInserted();
+            rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+            displayOptionButtons(Arrays.asList(
+                    "At home / private room",
+                    "At work or college",
+                    "In public or commuting",
+                    "Lying in bed"
+            ));
+            return;
+        }
+
+        if (exerciseFlowStep == 2) {
+            GroundingExerciseHelper.Place place = GroundingExerciseHelper.parsePlace(userText);
+            activeExercisePlan = GroundingExerciseHelper.buildExercise(activeExerciseProblem, place);
+            exerciseFlowStep = 3;
+
+            messageList.add(new ChatMessage(
+                    activeExercisePlan.title + "\n\n" + activeExercisePlan.instructions
+                            + "\n\nTry this slowly at your own pace, or tap below for a guided breathing timer.",
+                    false
+            ));
+            chatAdapter.notifyLastMessageInserted();
+            rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+            displayOptionButtons(Arrays.asList("Start guided breathing", "I've done the exercise", "Finish session"));
+            return;
+        }
+
+        if (exerciseFlowStep == 3) {
+            askPostExerciseCheckIn();
+            return;
+        }
+
+        if (exerciseFlowStep == 4) {
+            exerciseFlowStep = 0;
+            boolean feelingBetter = (lower.contains("yes") || lower.contains("better")
+                    || lower.contains("calmer") || lower.contains("lighter") || lower.contains("helped"))
+                    && !lower.contains("not ") && !lower.contains("still ") && !lower.contains("no");
+
+            if (feelingBetter) {
+                messageList.add(new ChatMessage(
+                        "I'm really glad that gave you a little breathing room. You can keep talking if anything else is on your mind, or wrap up whenever you're ready.",
+                        false
+                ));
+                chatAdapter.notifyLastMessageInserted();
+                rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+                displayOptionButtons(Arrays.asList("Wrap up & view summary", "Keep talking a bit"));
+            } else {
+                // User is still not feeling better — continue empathetic Gemini conversation
+                turnCount++;
+                requestLlmReply();
+            }
+        }
+    }
+
+    private void askPostExerciseCheckIn() {
+        exerciseFlowStep = 4;
+        messageList.add(new ChatMessage(
+                "Take a slow breath now that you finished. Are you feeling any better, calmer, or a little lighter?",
+                false
+        ));
+        chatAdapter.notifyLastMessageInserted();
+        rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+        displayOptionButtons(Arrays.asList(
+                "Yes, I feel a bit better",
+                "Somewhat, still a little heavy",
+                "Not really, still struggling"
+        ));
     }
 
     private void finishSession() {
