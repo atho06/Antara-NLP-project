@@ -36,6 +36,7 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView btnDeleteAccount;
 
     private TextView badgeLight, badgeDark;
+    private View circleLight, circleDark;
 
     private SessionManager sessionManager;
     private AntaraDatabaseHelper dbHelper;
@@ -71,6 +72,8 @@ public class SettingsActivity extends AppCompatActivity {
 
         badgeLight = findViewById(R.id.badge_theme_light);
         badgeDark = findViewById(R.id.badge_theme_dark);
+        circleLight = findViewById(R.id.circle_theme_light);
+        circleDark = findViewById(R.id.circle_theme_dark);
 
         setupAtmosphereSelector();
         setupBottomNav();
@@ -162,8 +165,21 @@ public class SettingsActivity extends AppCompatActivity {
 
     private void updateThemeBadges() {
         int current = ThemeHelper.getSavedTheme(this);
-        if (badgeLight != null) badgeLight.setVisibility(current == ThemeHelper.THEME_LIGHT ? View.VISIBLE : View.GONE);
-        if (badgeDark != null) badgeDark.setVisibility(current == ThemeHelper.THEME_DARK ? View.VISIBLE : View.GONE);
+        boolean isLight = (current == ThemeHelper.THEME_LIGHT);
+        boolean isDark = (current == ThemeHelper.THEME_DARK);
+
+        if (badgeLight != null) badgeLight.setVisibility(isLight ? View.VISIBLE : View.GONE);
+        if (badgeDark != null) badgeDark.setVisibility(isDark ? View.VISIBLE : View.GONE);
+        if (circleLight != null) {
+            circleLight.setBackgroundResource(isLight
+                    ? R.drawable.bg_theme_radio_selected
+                    : R.drawable.bg_theme_radio_unselected);
+        }
+        if (circleDark != null) {
+            circleDark.setBackgroundResource(isDark
+                    ? R.drawable.bg_theme_radio_selected
+                    : R.drawable.bg_theme_radio_unselected);
+        }
     }
 
     private void setupBottomNav() {

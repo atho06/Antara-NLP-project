@@ -271,9 +271,10 @@
                     android:orientation="horizontal">
 
                     <View
+                        android:id="@+id/circle_theme_light"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
-                        android:background="@drawable/bg_swatch_light" />
+                        android:background="@drawable/bg_theme_radio_unselected" />
 
                     <TextView
                         style="@style/Antara.Text.BodyStrong"
@@ -304,9 +305,10 @@
                     android:orientation="horizontal">
 
                     <View
+                        android:id="@+id/circle_theme_dark"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
-                        android:background="@drawable/bg_swatch_dark" />
+                        android:background="@drawable/bg_theme_radio_unselected" />
 
                     <TextView
                         style="@style/Antara.Text.BodyStrong"

@@ -313,4 +313,40 @@
         <item name="cornerSize">@dimen/radius_card</item>
     </style>
 
+    <style name="Antara.DatePicker.Light" parent="android:Widget.Material.DatePicker">
+        <item name="android:headerBackground">@color/theme_light_primary</item>
+    </style>
+
+    <style name="Antara.DatePicker.Dark" parent="android:Widget.Material.DatePicker">
+        <item name="android:headerBackground">@color/theme_dark_primary</item>
+    </style>
+
+    <style name="Theme.Antara.DatePicker.Light" parent="Theme.MaterialComponents.Light.Dialog.Alert">
+        <item name="colorPrimary">@color/theme_light_primary</item>
+        <item name="colorAccent">@color/theme_light_primary</item>
+        <item name="android:colorAccent">@color/theme_light_primary</item>
+        <item name="android:colorControlActivated">@color/theme_light_primary</item>
+        <item name="android:windowBackground">@color/theme_light_surface</item>
+        <item name="android:colorBackground">@color/theme_light_surface</item>
+        <item name="android:textColorPrimary">@color/theme_light_text_primary</item>
+        <item name="android:textColorSecondary">@color/theme_light_text_secondary</item>
+        <item name="android:datePickerStyle">@style/Antara.DatePicker.Light</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Antara.Button.Text</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Antara.Button.Text.Muted</item>
+    </style>
+
+    <style name="Theme.Antara.DatePicker.Dark" parent="Theme.MaterialComponents.Dialog.Alert">
+        <item name="colorPrimary">@color/theme_dark_primary</item>
+        <item name="colorAccent">@color/theme_dark_primary</item>
+        <item name="android:colorAccent">@color/theme_dark_primary</item>
+        <item name="android:colorControlActivated">@color/theme_dark_primary</item>
+        <item name="android:windowBackground">@color/theme_dark_surface</item>
+        <item name="android:colorBackground">@color/theme_dark_surface</item>
+        <item name="android:textColorPrimary">@color/theme_dark_text_primary</item>
+        <item name="android:textColorSecondary">@color/theme_dark_text_secondary</item>
+        <item name="android:datePickerStyle">@style/Antara.DatePicker.Dark</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Antara.Button.Text</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Antara.Button.Text.Muted</item>
+    </style>
+
 </resources>

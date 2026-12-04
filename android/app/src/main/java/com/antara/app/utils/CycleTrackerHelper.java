@@ -16,6 +16,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
+import com.antara.app.R;
 import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.data.CloudSyncManager;
 
@@ -321,6 +322,7 @@ public class CycleTrackerHelper {
 
             DatePickerDialog dpd = new DatePickerDialog(
                     activity,
+                    ThemeHelper.getDatePickerThemeRes(activity),
                     (view, year, month, dayOfMonth) -> {
                         Calendar picked = Calendar.getInstance();
                         picked.set(year, month, dayOfMonth);

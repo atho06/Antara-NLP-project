@@ -91,4 +91,10 @@ public class ThemeHelper {
     public static String getThemeName(int mode) {
         return (mode == THEME_DARK) ? "Dark" : "Light";
     }
+
+    public static int getDatePickerThemeRes(Context context) {
+        return getSavedTheme(context) == THEME_DARK
+                ? R.style.Theme_Antara_DatePicker_Dark
+                : R.style.Theme_Antara_DatePicker_Light;
+    }
 }

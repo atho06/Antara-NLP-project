@@ -12,6 +12,9 @@
     <style name="Theme.Antara.Light" parent="Theme.Antara.Base">
         <item name="colorPrimary">@color/theme_light_primary</item>
         <item name="colorPrimaryDark">#5A3D82</item>
+        <item name="colorAccent">@color/theme_light_primary</item>
+        <item name="android:colorAccent">@color/theme_light_primary</item>
+        <item name="android:datePickerDialogTheme">@style/Theme.Antara.DatePicker.Light</item>
         <item name="colorOnPrimary">@color/theme_light_on_primary</item>
         <item name="colorSurface">@color/theme_light_surface</item>
         <item name="colorOnSurface">@color/theme_light_text_primary</item>
@@ -45,6 +48,9 @@
     <style name="Theme.Antara.Dark" parent="Theme.Antara.Base">
         <item name="colorPrimary">@color/theme_dark_primary</item>
         <item name="colorPrimaryDark">#0D0B10</item>
+        <item name="colorAccent">@color/theme_dark_primary</item>
+        <item name="android:colorAccent">@color/theme_dark_primary</item>
+        <item name="android:datePickerDialogTheme">@style/Theme.Antara.DatePicker.Dark</item>
         <item name="colorOnPrimary">@color/theme_dark_on_primary</item>
         <item name="colorSurface">@color/theme_dark_surface</item>
         <item name="colorOnSurface">@color/theme_dark_text_primary</item>

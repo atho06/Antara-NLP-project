@@ -1145,6 +1145,7 @@ public class ChatActivity extends AppCompatActivity {
         Calendar cal = Calendar.getInstance();
         DatePickerDialog dpd = new DatePickerDialog(
                 this,
+                ThemeHelper.getDatePickerThemeRes(this),
                 (view, year, month, dayOfMonth) -> {
                     Calendar picked = Calendar.getInstance();
                     picked.set(year, month, dayOfMonth);
