@@ -44,8 +44,9 @@ public class MainActivity extends AppCompatActivity {
     private AntaraDatabaseHelper dbHelper;
 
     // Session duration pills
-    private TextView btnPill2Min, btnPill5Min, btnPill10Min;
+    private TextView btnPill2Min, btnPill5Min, btnPill10Min, btnPillCustom;
     private int selectedDurationMins = 5;
+    private boolean isCustomDurationSelected = false;
 
     // Resume session panel views
     private View cardResumeSession;
@@ -94,6 +95,7 @@ public class MainActivity extends AppCompatActivity {
         btnPill2Min = findViewById(R.id.btn_pill_2min);
         btnPill5Min = findViewById(R.id.btn_pill_5min);
         btnPill10Min = findViewById(R.id.btn_pill_10min);
+        btnPillCustom = findViewById(R.id.btn_pill_custom);
 
         cardResumeSession = findViewById(R.id.card_resume_session);
         tvResumeTimeAgo = findViewById(R.id.tv_resume_time_ago);
@@ -267,28 +269,91 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 if (v.getId() == R.id.btn_pill_2min) {
+                    isCustomDurationSelected = false;
                     selectedDurationMins = 2;
+                    if (btnPillCustom != null) btnPillCustom.setText("Custom");
+                    updatePillStates();
                 } else if (v.getId() == R.id.btn_pill_5min) {
+                    isCustomDurationSelected = false;
                     selectedDurationMins = 5;
+                    if (btnPillCustom != null) btnPillCustom.setText("Custom");
+                    updatePillStates();
                 } else if (v.getId() == R.id.btn_pill_10min) {
+                    isCustomDurationSelected = false;
                     selectedDurationMins = 10;
+                    if (btnPillCustom != null) btnPillCustom.setText("Custom");
+                    updatePillStates();
+                } else if (v.getId() == R.id.btn_pill_custom) {
+                    showCustomDurationDialog();
                 }
-                updatePillStates();
             }
         };
 
         btnPill2Min.setOnClickListener(pillListener);
         btnPill5Min.setOnClickListener(pillListener);
         btnPill10Min.setOnClickListener(pillListener);
+        if (btnPillCustom != null) btnPillCustom.setOnClickListener(pillListener);
 
         updatePillStates();
     }
 
+    private void showCustomDurationDialog() {
+        android.widget.LinearLayout layout = new android.widget.LinearLayout(this);
+        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_DIP, 20, getResources().getDisplayMetrics());
+        layout.setPadding(pad, pad / 2, pad, 0);
+
+        final android.widget.EditText etMinutes = new android.widget.EditText(this);
+        etMinutes.setHint("Minutes (1 to 120)");
+        etMinutes.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        etMinutes.setSingleLine(true);
+        if (isCustomDurationSelected && selectedDurationMins > 0) {
+            etMinutes.setText(String.valueOf(selectedDurationMins));
+        } else {
+            etMinutes.setText("15");
+        }
+        etMinutes.setSelection(etMinutes.getText().length());
+        layout.addView(etMinutes);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Custom session length")
+                .setMessage("Choose how many minutes you'd like for this reflection (1–120 min), or choose Open for no timer.")
+                .setView(layout)
+                .setPositiveButton("Set length", (dialog, which) -> {
+                    String raw = etMinutes.getText().toString().trim();
+                    try {
+                        int mins = Integer.parseInt(raw);
+                        if (mins < 1 || mins > 120) {
+                            Toast.makeText(MainActivity.this, "Please enter between 1 and 120 minutes.", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        selectedDurationMins = mins;
+                        isCustomDurationSelected = true;
+                        if (btnPillCustom != null) btnPillCustom.setText(mins + " min");
+                        updatePillStates();
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(MainActivity.this, "Please enter a valid number of minutes.", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNeutralButton("Open (no timer)", (dialog, which) -> {
+                    selectedDurationMins = 0;
+                    isCustomDurationSelected = true;
+                    if (btnPillCustom != null) btnPillCustom.setText("Open");
+                    updatePillStates();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     private void updatePillStates() {
         if (btnPill2Min == null) return;
-        btnPill2Min.setBackgroundResource(selectedDurationMins == 2 ? R.drawable.bg_option_selected : R.drawable.bg_option_button);
-        btnPill5Min.setBackgroundResource(selectedDurationMins == 5 ? R.drawable.bg_option_selected : R.drawable.bg_option_button);
-        btnPill10Min.setBackgroundResource(selectedDurationMins == 10 ? R.drawable.bg_option_selected : R.drawable.bg_option_button);
+        btnPill2Min.setBackgroundResource(!isCustomDurationSelected && selectedDurationMins == 2 ? R.drawable.bg_option_selected : R.drawable.bg_option_button);
+        btnPill5Min.setBackgroundResource(!isCustomDurationSelected && selectedDurationMins == 5 ? R.drawable.bg_option_selected : R.drawable.bg_option_button);
+        btnPill10Min.setBackgroundResource(!isCustomDurationSelected && selectedDurationMins == 10 ? R.drawable.bg_option_selected : R.drawable.bg_option_button);
+        if (btnPillCustom != null) {
+            btnPillCustom.setBackgroundResource(isCustomDurationSelected ? R.drawable.bg_option_selected : R.drawable.bg_option_button);
+        }
     }
 
     @Override

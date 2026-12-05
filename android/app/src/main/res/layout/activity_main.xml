@@ -392,10 +392,12 @@
                         style="@style/Antara.Chip"
                         android:layout_width="0dp"
                         android:layout_weight="1"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
                         android:text="2 min" />
 
                     <Space
-                        android:layout_width="8dp"
+                        android:layout_width="6dp"
                         android:layout_height="1dp" />
 
                     <TextView
@@ -404,10 +406,12 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_option_selected"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
                         android:text="5 min" />
 
                     <Space
-                        android:layout_width="8dp"
+                        android:layout_width="6dp"
                         android:layout_height="1dp" />
 
                     <TextView
@@ -415,7 +419,22 @@
                         style="@style/Antara.Chip"
                         android:layout_width="0dp"
                         android:layout_weight="1"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
                         android:text="10 min" />
+
+                    <Space
+                        android:layout_width="6dp"
+                        android:layout_height="1dp" />
+
+                    <TextView
+                        android:id="@+id/btn_pill_custom"
+                        style="@style/Antara.Chip"
+                        android:layout_width="0dp"
+                        android:layout_weight="1.15"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:text="Custom" />
                 </LinearLayout>
 
                 <!-- Hidden spinner to maintain backwards compatibility -->
