@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.antara.app.R;
 import com.antara.app.models.SessionRecord;
+import com.antara.app.utils.TimeSyncHelper;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -52,7 +53,7 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
         Context ctx = holder.itemView.getContext();
 
         String categoryLabel = formatCategoryLabel(s.getCategory());
-        holder.tvDate.setText(s.getCompletedAt() != null ? s.getCompletedAt().toUpperCase(Locale.ROOT) : "");
+        holder.tvDate.setText(TimeSyncHelper.formatSessionDateHeader(s.getCompletedAt()));
         holder.tvCategory.setText(buildReflectionTitle(s));
         holder.tvSummary.setText(s.getSummary());
         if (holder.tvMeta != null) {

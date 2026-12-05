@@ -21,11 +21,14 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.antara.app.data.AntaraDatabaseHelper;
+import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.DraftSessionManager;
 import com.antara.app.data.SessionManager;
 import com.antara.app.models.SessionRecord;
 import com.antara.app.utils.CycleTrackerHelper;
+import com.antara.app.utils.NetworkHelper;
 import com.antara.app.utils.ThemeHelper;
+import com.antara.app.utils.TimeSyncHelper;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -71,6 +74,9 @@ public class MainActivity extends AppCompatActivity {
     // Feedback / community card views
     private View cardSupporterPreview;
     private Button btnSupporterLearn;
+
+    private TimeSyncHelper.Ticker timeTicker;
+    private NetworkHelper.Monitor networkMonitor;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -126,19 +132,7 @@ public class MainActivity extends AppCompatActivity {
         cardSupporterPreview = findViewById(R.id.card_supporter_preview);
         btnSupporterLearn = findViewById(R.id.btn_supporter_learn);
 
-        // Populate dynamic date matching Screen 01: "WEDNESDAY, 25 NOVEMBER"
-        Calendar cal = Calendar.getInstance();
-        SimpleDateFormat sdf = new SimpleDateFormat("EEEE, d MMMM", Locale.US);
-        tvGreetingTime.setText(sdf.format(cal.getTime()).toUpperCase(Locale.US));
-
-        // User greeting
-        String rawName = sessionManager.getUserName();
-        if (rawName != null && !rawName.trim().isEmpty() && !"Friend".equalsIgnoreCase(rawName.trim())) {
-            String firstName = rawName.trim().split("\\s+")[0];
-            tvUserName.setText("Hi, " + firstName + ".");
-        } else {
-            tvUserName.setText("Hi, friend.");
-        }
+        refreshRealTimeHeader();
 
         // Duration pill selection setup
         setupDurationPills();
@@ -254,6 +248,22 @@ public class MainActivity extends AppCompatActivity {
         setupDashboardComponents();
         startGentleAnimations();
 
+        timeTicker = new TimeSyncHelper.Ticker(this, () -> {
+            if (isFinishing() || isDestroyed()) return;
+            refreshRealTimeHeader();
+            checkActiveDraft();
+            setupDashboardComponents();
+        });
+        networkMonitor = new NetworkHelper.Monitor(this, new NetworkHelper.Listener() {
+            @Override
+            public void onConnectionLost() {}
+
+            @Override
+            public void onConnectionRestored() {
+                syncInRealTime();
+            }
+        });
+
         // Request POST_NOTIFICATIONS permission on Android 13+ if needed
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -357,11 +367,46 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        if (timeTicker != null) timeTicker.start();
+        if (networkMonitor != null) networkMonitor.start();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (timeTicker != null) timeTicker.stop();
+        if (networkMonitor != null) networkMonitor.stop();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        refreshRealTimeHeader();
         checkActiveDraft();
         setupDashboardComponents();
         startGentleAnimations();
+        syncInRealTime();
+    }
+
+    private void refreshRealTimeHeader() {
+        if (tvGreetingTime != null) {
+            tvGreetingTime.setText(TimeSyncHelper.formatHomeDateAndTime());
+        }
+        if (tvUserName != null) {
+            tvUserName.setText(TimeSyncHelper.formatTimeOfDayGreeting(sessionManager.getUserName()));
+        }
+    }
+
+    private void syncInRealTime() {
+        long userId = sessionManager.getUserId();
+        if (userId <= 0 || !NetworkHelper.isOnline(this)) return;
+        CloudSyncManager.syncBidirectionalAsync(this, userId, (ok, msg) -> {
+            if (ok && !isFinishing() && !isDestroyed()) {
+                setupDashboardComponents();
+            }
+        });
     }
 
     private void setupDashboardComponents() {
@@ -370,8 +415,10 @@ public class MainActivity extends AppCompatActivity {
         // Gentle check-in streak
         int streak = dbHelper.getUserStreak(userId);
         if (tvStreakTitle != null) {
-            if (streak <= 1) {
-                tvStreakTitle.setText("One day of showing up");
+            if (streak == 0) {
+                tvStreakTitle.setText("Start your streak today");
+            } else if (streak == 1) {
+                tvStreakTitle.setText("1 day of showing up");
             } else {
                 tvStreakTitle.setText(streak + " days of showing up");
             }
@@ -461,20 +508,11 @@ public class MainActivity extends AppCompatActivity {
         long userId = sessionManager.getUserId();
         if (DraftSessionManager.hasActiveDraft(this, userId)) {
             long leftTimestamp = DraftSessionManager.getDraftLeftTimestamp(this, userId);
-            long diffMs = Math.max(0, System.currentTimeMillis() - leftTimestamp);
             DraftSessionManager.DraftSession draft = DraftSessionManager.getDraft(this, userId);
             if (draft != null && cardResumeSession != null) {
                 cardResumeSession.setVisibility(View.VISIBLE);
-                long minutesAgo = diffMs / (60 * 1000);
                 if (tvResumeTimeAgo != null) {
-                    if (minutesAgo < 1) {
-                        tvResumeTimeAgo.setText("Paused just now");
-                    } else if (minutesAgo < 60) {
-                        tvResumeTimeAgo.setText("Paused " + minutesAgo + "m ago");
-                    } else {
-                        long hoursAgo = minutesAgo / 60;
-                        tvResumeTimeAgo.setText("Paused " + hoursAgo + "h ago");
-                    }
+                    tvResumeTimeAgo.setText(TimeSyncHelper.formatRelativePausedAgo(leftTimestamp));
                 }
                 if (tvResumeDetails != null) {
                     tvResumeDetails.setText("You stepped away from your " + draft.category.replace('_', ' ')

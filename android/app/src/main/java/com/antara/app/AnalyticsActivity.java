@@ -11,9 +11,12 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.antara.app.data.AntaraDatabaseHelper;
+import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.SessionManager;
 import com.antara.app.models.SessionRecord;
+import com.antara.app.utils.NetworkHelper;
 import com.antara.app.utils.ThemeHelper;
+import com.antara.app.utils.TimeSyncHelper;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -36,6 +39,7 @@ public class AnalyticsActivity extends AppCompatActivity {
     private TextView tvCycleInsightText, tvEmptyNote;
 
     private int currentFilter = 0; // 0 = all, 1 = week, 2 = today
+    private TimeSyncHelper.Ticker timeTicker;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -96,6 +100,48 @@ public class AnalyticsActivity extends AppCompatActivity {
 
         setupBottomNav();
         setFilter(0);
+
+        timeTicker = new TimeSyncHelper.Ticker(this, () -> {
+            if (!isFinishing() && !isDestroyed()) {
+                refreshAnalyticsState();
+            }
+        });
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (timeTicker != null) timeTicker.start();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (timeTicker != null) timeTicker.stop();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshAnalyticsState();
+        long userId = sessionManager.getUserId();
+        if (userId > 0 && NetworkHelper.isOnline(this)) {
+            CloudSyncManager.syncBidirectionalAsync(this, userId, (ok, msg) -> {
+                if (ok && !isFinishing() && !isDestroyed()) {
+                    refreshAnalyticsState();
+                }
+            });
+        }
+    }
+
+    private void refreshAnalyticsState() {
+        long userId = sessionManager.getUserId();
+        allRecords = dbHelper.getUserSessions(userId);
+        int streak = dbHelper.getUserStreak(userId);
+        if (tvStreak != null) {
+            tvStreak.setText(streak + (streak == 1 ? " day" : " days"));
+        }
+        setFilter(currentFilter);
     }
 
     private void setupBottomNav() {
@@ -138,6 +184,10 @@ public class AnalyticsActivity extends AppCompatActivity {
 
         Calendar cal = Calendar.getInstance();
         cal.add(Calendar.DAY_OF_YEAR, -7);
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
         Date weekAgo = cal.getTime();
 
         for (SessionRecord r : allRecords) {

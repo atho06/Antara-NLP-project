@@ -639,14 +639,28 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
 
     public int getUserStreak(long userId) {
         SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.query(TABLE_USERS, new String[]{COL_USER_STREAK_COUNT, COL_USER_LAST_STREAK_DATE}, 
+        Cursor cursor = db.query(TABLE_USERS, new String[]{COL_USER_STREAK_COUNT, COL_USER_LAST_STREAK_DATE},
                 COL_USER_ID + "=?", new String[]{String.valueOf(userId)}, null, null, null);
         int streak = 0;
+        String lastDate = "";
         if (cursor != null && cursor.moveToFirst()) {
             streak = cursor.getInt(0);
+            lastDate = cursor.getString(1);
             cursor.close();
         }
-        return Math.max(0, streak);
+        if (streak <= 0 || lastDate == null || lastDate.trim().isEmpty()) {
+            return 0;
+        }
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
+        String today = sdf.format(new Date());
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_YEAR, -1);
+        String yesterday = sdf.format(cal.getTime());
+        String cleanLast = lastDate.trim();
+        if (cleanLast.equals(today) || cleanLast.equals(yesterday)) {
+            return streak;
+        }
+        return 0;
     }
 
     // Save Feedback

@@ -401,6 +401,10 @@ public class CloudSyncManager {
     }
 
     public static void syncUserNowAsync(final Context context, final long userId, final SyncCallback callback) {
+        syncBidirectionalAsync(context, userId, callback);
+    }
+
+    public static void syncBidirectionalAsync(final Context context, final long userId, final SyncCallback callback) {
         final Context appCtx = context.getApplicationContext();
         EXECUTOR.execute(new Runnable() {
             @Override
@@ -408,9 +412,17 @@ public class CloudSyncManager {
                 boolean ok = false;
                 String msg = "Cloud sync not configured";
                 if (CloudConfig.isConfigured(appCtx) && userId > 0) {
-                    AntaraDatabaseHelper dbHelper = new AntaraDatabaseHelper(appCtx);
-                    ok = pushUserAndSessionsInternal(appCtx, dbHelper, userId);
-                    msg = ok ? "All reflections synced to cloud" : "Could not reach cloud (saved locally)";
+                    if (!NetworkHelper.isOnline(appCtx)) {
+                        msg = "Offline (saved locally)";
+                    } else {
+                        AntaraDatabaseHelper dbHelper = new AntaraDatabaseHelper(appCtx);
+                        ok = pushUserAndSessionsInternal(appCtx, dbHelper, userId);
+                        AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
+                        if (ok && profile != null && !profile.email.isEmpty()) {
+                            pullSessionsFromCloud(appCtx, dbHelper, userId, profile.email.trim().toLowerCase(Locale.ROOT));
+                        }
+                        msg = ok ? "All reflections synced in real time" : "Could not reach cloud (saved locally)";
+                    }
                 }
                 final boolean finalOk = ok;
                 final String finalMsg = msg;

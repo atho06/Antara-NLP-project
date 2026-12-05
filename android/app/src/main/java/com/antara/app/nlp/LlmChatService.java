@@ -7,6 +7,7 @@ import android.os.Looper;
 import com.antara.app.models.ChatMessage;
 import com.antara.app.utils.NetworkHelper;
 import com.antara.app.utils.PersonaHelper;
+import com.antara.app.utils.TimeSyncHelper;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -179,6 +180,7 @@ public class LlmChatService {
         sb.append("   - NEVER put questions or '?' in \"options\". NEVER put advice or listener prompts like 'Tell me more' or 'How do you feel?' in \"options\".\n");
         sb.append("   - Example: if \"reply\" asks \"What part of today felt heaviest for you?\", good \"options\" are [\"Work felt nonstop\", \"I feel drained inside\", \"Someone upset me\"].\n");
         sb.append("Focus topic: ").append(topic).append(". ");
+        sb.append(TimeSyncHelper.buildLlmRealTimeContext()).append(" ");
         if (cycleContext != null && !cycleContext.trim().isEmpty() && !"not_tracking".equals(cycleContext.trim())) {
             if (cycleContext.contains("User cycle context:")) {
                 sb.append(cycleContext.trim()).append(" ");

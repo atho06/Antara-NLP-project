@@ -15,10 +15,13 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.antara.app.adapters.HistoryAdapter;
 import com.antara.app.data.AntaraDatabaseHelper;
+import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.SessionManager;
 import com.antara.app.models.ChatMessage;
 import com.antara.app.models.SessionRecord;
+import com.antara.app.utils.NetworkHelper;
 import com.antara.app.utils.ThemeHelper;
+import com.antara.app.utils.TimeSyncHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +36,8 @@ public class HistoryActivity extends AppCompatActivity {
     private AntaraDatabaseHelper dbHelper;
     private SessionManager sessionManager;
     private List<SessionRecord> allRecords = new ArrayList<>();
+    private int currentFilterMode = 0;
+    private TimeSyncHelper.Ticker timeTicker;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,6 +70,40 @@ public class HistoryActivity extends AppCompatActivity {
 
         setupBottomNav();
         applyFilter(0);
+
+        timeTicker = new TimeSyncHelper.Ticker(this, () -> {
+            if (!isFinishing() && !isDestroyed()) {
+                applyFilter(currentFilterMode);
+            }
+        });
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (timeTicker != null) timeTicker.start();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (timeTicker != null) timeTicker.stop();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        long userId = sessionManager.getUserId();
+        allRecords = dbHelper.getUserSessions(userId);
+        applyFilter(currentFilterMode);
+        if (userId > 0 && NetworkHelper.isOnline(this)) {
+            CloudSyncManager.syncBidirectionalAsync(this, userId, (ok, msg) -> {
+                if (ok && !isFinishing() && !isDestroyed()) {
+                    allRecords = dbHelper.getUserSessions(userId);
+                    applyFilter(currentFilterMode);
+                }
+            });
+        }
     }
 
     private void setupBottomNav() {
@@ -95,6 +134,7 @@ public class HistoryActivity extends AppCompatActivity {
     }
 
     private void applyFilter(int mode) {
+        currentFilterMode = mode;
         styleChip(btnAll, mode == 0);
         styleChip(btnCalm, mode == 1);
         styleChip(btnReflective, mode == 2);
