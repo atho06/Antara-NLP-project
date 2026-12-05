@@ -72,3 +72,9 @@ ALTER TABLE public.antara_sessions DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.antara_session_messages DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.antara_feedback DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.antara_app_installs DISABLE ROW LEVEL SECURITY;
+
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT ALL ON TABLE public.antara_users, public.antara_sessions, public.antara_session_messages, public.antara_feedback, public.antara_app_installs TO anon, authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
+
+NOTIFY pgrst, 'reload schema';
