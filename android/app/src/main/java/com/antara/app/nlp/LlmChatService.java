@@ -67,6 +67,17 @@ public class LlmChatService {
                                           final String userName,
                                           final String trustedContactName,
                                           final Callback callback) {
+        generateReplyAsync(context, history, category, menstrualPhase, userName, trustedContactName, -1, callback);
+    }
+
+    public static void generateReplyAsync(final Context context,
+                                          final List<ChatMessage> history,
+                                          final String category,
+                                          final String menstrualPhase,
+                                          final String userName,
+                                          final String trustedContactName,
+                                          final int remainingSeconds,
+                                          final Callback callback) {
         final Context appCtx = context.getApplicationContext();
         final String apiKey = LlmConfig.getApiKey(appCtx);
         if (apiKey.isEmpty()) {
@@ -87,7 +98,7 @@ public class LlmChatService {
             recentScrubbed.add(new ChatMessage(scrubbed, m.isUser(), m.getEmotion(), m.isCrisis()));
         }
 
-        final String systemPrompt = buildSystemPrompt(category, menstrualPhase);
+        final String systemPrompt = buildSystemPrompt(category, menstrualPhase, remainingSeconds);
 
         EXECUTOR.execute(() -> {
             try {
@@ -122,14 +133,22 @@ public class LlmChatService {
         });
     }
 
-    private static String buildSystemPrompt(String category, String cycleContext) {
+    private static String buildSystemPrompt(String category, String cycleContext, int remainingSeconds) {
         String topic = (category != null) ? category.replace('_', ' ') : "daily routine";
         StringBuilder sb = new StringBuilder();
         sb.append("You are Antara, a warm, perceptive, caring reflection companion for women. ");
         sb.append("STRICT ROLE RULES:\n");
         sb.append("1. YOU (Antara) are the supportive listener guiding the reflection. NEVER talk about your own feelings or ask the user to comfort/advise you.\n");
-        sb.append("2. In \"reply\": write 2-3 natural, empathetic sentences directly responding to what the user shared, and ALWAYS end \"reply\" with ONE caring, clear open question about the user's experience or feelings.\n");
-        sb.append("3. In \"options\": write 3 SHORT FIRST-PERSON USER REPLIES (2 to 6 words each) from the USER's point of view (using \"I\", \"my\", \"me\", or direct personal answers) that directly answer the EXACT question at the end of \"reply\".\n");
+        if (remainingSeconds >= 0 && remainingSeconds <= 75) {
+            sb.append("2. SESSION WIND-DOWN (IMPORTANT — ONLY ~").append(remainingSeconds).append(" SECONDS REMAINING): ")
+              .append("Gently let the user know this reflection session is nearing its close, acknowledge what they shared warmly, and help bring the conversation to a calm, grounded landing within the remaining moments. ")
+              .append("Do NOT open heavy new topics or deep unresolved questions. Also kindly remind them they can extend the session duration if they wish to keep talking. ")
+              .append("End \"reply\" with ONE gentle closing/check-in question (e.g., asking for a closing takeaway or whether they'd like to wrap up or extend time).\n");
+            sb.append("3. In \"options\": write 3 SHORT FIRST-PERSON USER REPLIES (2 to 6 words each) from the USER's point of view that match wrapping up or extending, e.g. [\"Extend session (+5 min)\", \"One gentle takeaway\", \"I'm ready to wrap up\"].\n");
+        } else {
+            sb.append("2. In \"reply\": write 2-3 natural, empathetic sentences directly responding to what the user shared, and ALWAYS end \"reply\" with ONE caring, clear open question about the user's experience or feelings.\n");
+            sb.append("3. In \"options\": write 3 SHORT FIRST-PERSON USER REPLIES (2 to 6 words each) from the USER's point of view (using \"I\", \"my\", \"me\", or direct personal answers) that directly answer the EXACT question at the end of \"reply\".\n");
+        }
         sb.append("   - NEVER put questions or '?' in \"options\". NEVER put advice or listener prompts like 'Tell me more' or 'How do you feel?' in \"options\".\n");
         sb.append("   - Example: if \"reply\" asks \"What part of today felt heaviest for you?\", good \"options\" are [\"Work felt nonstop\", \"I feel drained inside\", \"Someone upset me\"].\n");
         sb.append("Focus topic: ").append(topic).append(". ");

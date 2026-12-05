@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -104,6 +105,9 @@ public class ChatActivity extends AppCompatActivity {
     private int targetSeconds;
     private int secondsElapsed = 0;
     private boolean isTimeUpPrompted = false;
+    private boolean isWindDownWarned = false;
+    private boolean pendingTimeUpDialog = false;
+    private int wrapUpGraceTicks = 0;
 
     private final Handler timerHandler = new Handler(Looper.getMainLooper());
     private Runnable timerRunnable;
@@ -205,6 +209,13 @@ public class ChatActivity extends AppCompatActivity {
 
         if (tvCategory != null) {
             tvCategory.setText(formatCategoryLabel(category));
+        }
+        if (tvTimer != null) {
+            tvTimer.setOnClickListener(v -> {
+                if (!isSessionFinished && !inSafetyHoldMode) {
+                    showContinuationDialog("Would you like to extend your session duration or wrap up your reflection?");
+                }
+            });
         }
         updateTimerUI();
 
@@ -366,11 +377,28 @@ public class ChatActivity extends AppCompatActivity {
             }
         }
 
+        if (lower.contains("extend session (+5")) {
+            isProcessingMessage = false;
+            extendSessionDuration(5, false);
+            return;
+        }
+
+        if (lower.contains("extend time (custom)") || lower.contains("extend by custom")) {
+            isProcessingMessage = false;
+            showCustomExtendDialog();
+            return;
+        }
+
+        if (lower.equals("i'm ready to wrap up") || lower.contains("wrap up & view summary")) {
+            isProcessingMessage = false;
+            requestEndSession();
+            return;
+        }
+
         if (lower.contains("ready to finish")
                 || lower.contains("finish session")
                 || lower.contains("finish reflection")
-                || lower.contains("not right now, finish")
-                || lower.contains("wrap up & view summary")) {
+                || lower.contains("not right now, finish")) {
             isProcessingMessage = false;
             finishSession();
             return;
@@ -532,6 +560,8 @@ public class ChatActivity extends AppCompatActivity {
         chatAdapter.setTyping(true);
         rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
 
+        int remainingSeconds = targetSeconds > 0 ? Math.max(0, targetSeconds - secondsElapsed) : -1;
+
         LlmChatService.generateReplyAsync(
                 this,
                 messageList,
@@ -539,6 +569,7 @@ public class ChatActivity extends AppCompatActivity {
                 cycleContext,
                 userName,
                 contactName,
+                remainingSeconds,
                 new LlmChatService.Callback() {
                     @Override
                     public void onSuccess(LlmChatService.LlmReply reply) {
@@ -554,6 +585,9 @@ public class ChatActivity extends AppCompatActivity {
                         rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
 
                         displayOptionButtons(reply.quickOptions);
+                        if (pendingTimeUpDialog) {
+                            wrapUpGraceTicks = 3;
+                        }
                     }
 
                     @Override
@@ -570,6 +604,9 @@ public class ChatActivity extends AppCompatActivity {
                         rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
 
                         displayOptionButtons(java.util.Collections.singletonList("Retry"));
+                        if (pendingTimeUpDialog) {
+                            wrapUpGraceTicks = 3;
+                        }
                     }
                 }
         );
@@ -1018,18 +1055,53 @@ public class ChatActivity extends AppCompatActivity {
         timerRunnable = new Runnable() {
             @Override
             public void run() {
+                if (isSessionFinished) return;
                 secondsElapsed++;
                 updateTimerUI();
 
-                if (targetSeconds > 0 && secondsElapsed >= targetSeconds && !isTimeUpPrompted && !inSafetyHoldMode) {
-                    isTimeUpPrompted = true;
-                    showContinuationDialog("We've reached your " + durationMinutes + "-minute mark. Would you like to wrap up or take a little more time?");
+                if (targetSeconds > 0 && !inSafetyHoldMode && exerciseFlowStep == 0) {
+                    int remaining = Math.max(0, targetSeconds - secondsElapsed);
+                    int windDownThreshold = targetSeconds >= 240 ? 60 : 30;
+
+                    if (!isWindDownWarned && remaining > 0 && remaining <= windDownThreshold) {
+                        isWindDownWarned = true;
+                        showWindDownNotice(remaining);
+                    }
+
+                    boolean userHasDraft = etInput != null && !etInput.getText().toString().trim().isEmpty();
+                    if (secondsElapsed >= targetSeconds && !isTimeUpPrompted) {
+                        if (isRequestInFlight || userHasDraft) {
+                            pendingTimeUpDialog = true;
+                            wrapUpGraceTicks = 2;
+                        } else if (pendingTimeUpDialog && wrapUpGraceTicks > 0) {
+                            wrapUpGraceTicks--;
+                        } else {
+                            pendingTimeUpDialog = false;
+                            isTimeUpPrompted = true;
+                            showContinuationDialog("We've gently reached your " + durationMinutes + "-minute mark. Would you like to extend your session duration or wrap up?");
+                        }
+                    }
                 }
 
                 timerHandler.postDelayed(this, 1000);
             }
         };
         timerHandler.postDelayed(timerRunnable, 1000);
+    }
+
+    private void showWindDownNotice(int remainingSeconds) {
+        if (isFinishing() || isSessionFinished) return;
+        String timeLabel = remainingSeconds >= 50 ? "about a minute left" : ("about " + remainingSeconds + " seconds left");
+        String notice = "Gentle heads-up: our reflection has " + timeLabel + ". We'll start bringing your thoughts to a calm close — or you can extend the session duration anytime by tapping the timer above or choosing an option below.";
+
+        if (!isRequestInFlight && !lastBotMessageWasError) {
+            messageList.add(new ChatMessage(notice, false));
+            chatAdapter.notifyLastMessageInserted();
+            rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+            displayOptionButtons(Arrays.asList("Extend session (+5 min)", "Extend time (custom)", "I'm ready to wrap up"));
+        } else {
+            Toast.makeText(this, "Session ending soon (" + timeLabel + "). Tap timer to extend.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void updateTimerUI() {
@@ -1040,9 +1112,13 @@ public class ChatActivity extends AppCompatActivity {
             pbTimer.setProgress(0);
         } else {
             int remaining = Math.max(0, targetSeconds - secondsElapsed);
-            int m = remaining / 60;
-            int s = remaining % 60;
-            tvTimer.setText(String.format(Locale.getDefault(), "%d:%02d left", m, s));
+            if (remaining == 0 && (pendingTimeUpDialog || isRequestInFlight)) {
+                tvTimer.setText("Wrapping up...");
+            } else {
+                int m = remaining / 60;
+                int s = remaining % 60;
+                tvTimer.setText(String.format(Locale.getDefault(), "%d:%02d left", m, s));
+            }
             int percent = (int) (((float) secondsElapsed / targetSeconds) * 100);
             pbTimer.setProgress(Math.min(100, percent));
         }
@@ -1108,6 +1184,8 @@ public class ChatActivity extends AppCompatActivity {
         dialog.setOnCancelListener(d -> {
             targetSeconds = 0;
             isTimeUpPrompted = false;
+            isWindDownWarned = false;
+            pendingTimeUpDialog = false;
             updateTimerUI();
             Toast.makeText(ChatActivity.this, "Switched to open reflection.", Toast.LENGTH_SHORT).show();
         });
@@ -1116,6 +1194,7 @@ public class ChatActivity extends AppCompatActivity {
                 "+2 minutes (brief pause)",
                 "+5 minutes (gentle reflection)",
                 "+10 minutes (unhurried space)",
+                "Extend by custom minutes...",
                 "Continue with no timer",
                 "Wrap up & view summary"
         };
@@ -1126,7 +1205,7 @@ public class ChatActivity extends AppCompatActivity {
             btn.setText(labels[i]);
             btn.setAllCaps(false);
             btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            btn.setBackgroundResource(i == 4 ? R.drawable.bg_option_selected : R.drawable.bg_option_button);
+            btn.setBackgroundResource(i == 5 ? R.drawable.bg_option_selected : R.drawable.bg_option_button);
             btn.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -1138,33 +1217,26 @@ public class ChatActivity extends AppCompatActivity {
                 dialog.dismiss();
                 switch (choice) {
                     case 0:
-                        targetSeconds += 120;
-                        durationMinutes += 2;
-                        isTimeUpPrompted = false;
-                        updateTimerUI();
-                        Toast.makeText(ChatActivity.this, "Added 2 minutes. Take your time.", Toast.LENGTH_SHORT).show();
+                        extendSessionDuration(2, true);
                         break;
                     case 1:
-                        targetSeconds += 300;
-                        durationMinutes += 5;
-                        isTimeUpPrompted = false;
-                        updateTimerUI();
-                        Toast.makeText(ChatActivity.this, "Added 5 minutes. Take your time.", Toast.LENGTH_SHORT).show();
+                        extendSessionDuration(5, true);
                         break;
                     case 2:
-                        targetSeconds += 600;
-                        durationMinutes += 10;
-                        isTimeUpPrompted = false;
-                        updateTimerUI();
-                        Toast.makeText(ChatActivity.this, "Added 10 minutes. Take your time.", Toast.LENGTH_SHORT).show();
+                        extendSessionDuration(10, true);
                         break;
                     case 3:
+                        showCustomExtendDialog();
+                        break;
+                    case 4:
                         targetSeconds = 0;
                         isTimeUpPrompted = false;
+                        isWindDownWarned = false;
+                        pendingTimeUpDialog = false;
                         updateTimerUI();
                         Toast.makeText(ChatActivity.this, "Switched to open reflection.", Toast.LENGTH_SHORT).show();
                         break;
-                    case 4:
+                    case 5:
                         requestEndSession();
                         break;
                 }
@@ -1173,6 +1245,65 @@ public class ChatActivity extends AppCompatActivity {
         }
 
         dialog.show();
+    }
+
+    private void extendSessionDuration(int extraMinutes, boolean silentChat) {
+        if (extraMinutes <= 0) return;
+        if (targetSeconds == 0) {
+            targetSeconds = secondsElapsed + (extraMinutes * 60);
+            durationMinutes = Math.max(1, (int) Math.ceil(targetSeconds / 60.0));
+        } else {
+            targetSeconds = Math.max(targetSeconds, secondsElapsed) + (extraMinutes * 60);
+            durationMinutes += extraMinutes;
+        }
+        isTimeUpPrompted = false;
+        isWindDownWarned = false;
+        pendingTimeUpDialog = false;
+        wrapUpGraceTicks = 0;
+        updateTimerUI();
+        Toast.makeText(this, "Extended by " + extraMinutes + (extraMinutes == 1 ? " minute." : " minutes.") + " Take your time.", Toast.LENGTH_SHORT).show();
+
+        if (!silentChat && !isRequestInFlight) {
+            messageList.add(new ChatMessage("I've added " + extraMinutes + " more minutes for you. What feels most helpful to stay with right now?", false));
+            chatAdapter.notifyLastMessageInserted();
+            rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+            displayOptionButtons(Arrays.asList("Continue where we left off", "Something new came up", "I'm ready to wrap up"));
+        }
+    }
+
+    private void showCustomExtendDialog() {
+        if (isFinishing() || isDestroyed()) return;
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = dpToPx(20);
+        container.setPadding(pad, dpToPx(12), pad, dpToPx(8));
+
+        final EditText etMinutes = new EditText(this);
+        etMinutes.setInputType(InputType.TYPE_CLASS_NUMBER);
+        etMinutes.setHint("Extra minutes (1 - 120)");
+        etMinutes.setText("5");
+        etMinutes.setSelection(etMinutes.getText().length());
+        container.addView(etMinutes);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Extend session")
+                .setMessage("How many extra minutes would you like to add?")
+                .setView(container)
+                .setPositiveButton("Extend", (d, which) -> {
+                    String raw = etMinutes.getText().toString().trim();
+                    try {
+                        int mins = Integer.parseInt(raw);
+                        if (mins >= 1 && mins <= 120) {
+                            extendSessionDuration(mins, false);
+                        } else {
+                            Toast.makeText(ChatActivity.this, "Please enter between 1 and 120 minutes.", Toast.LENGTH_SHORT).show();
+                        }
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(ChatActivity.this, "Please enter a valid number of minutes.", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void startCycleOnboarding() {
