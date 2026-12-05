@@ -401,7 +401,9 @@ public class MainActivity extends AppCompatActivity {
 
     private void syncInRealTime() {
         long userId = sessionManager.getUserId();
-        if (userId <= 0 || !NetworkHelper.isOnline(this)) return;
+        if (!NetworkHelper.isOnline(this)) return;
+        CloudSyncManager.registerInstallAsync(this);
+        if (userId <= 0) return;
         CloudSyncManager.syncBidirectionalAsync(this, userId, (ok, msg) -> {
             if (ok && !isFinishing() && !isDestroyed()) {
                 setupDashboardComponents();

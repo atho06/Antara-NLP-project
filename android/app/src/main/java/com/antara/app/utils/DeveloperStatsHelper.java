@@ -14,13 +14,14 @@ import androidx.core.content.ContextCompat;
 import com.antara.app.BuildConfig;
 import com.antara.app.R;
 import com.antara.app.data.CloudSyncManager;
+import com.antara.app.data.SessionManager;
 
 import java.util.Locale;
 
 /**
  * Hidden Developer Telemetry Easter Egg:
  * Tap "Antara • Version ..." 7 times in About Antara to view live cloud metrics
- * (device installs/downloads, registered users, total reflection sessions, and user feedback).
+ * (device installs/downloads, registered users, active users, reflection sessions, and feedback).
  */
 public class DeveloperStatsHelper {
 
@@ -82,6 +83,11 @@ public class DeveloperStatsHelper {
     }
 
     private static void loadMetricsIntoView(final Activity activity, final TextView tvBody) {
+        CloudSyncManager.registerInstallAsync(activity);
+        long uid = new SessionManager(activity).getUserId();
+        if (uid > 0) {
+            CloudSyncManager.syncUserNowAsync(activity, uid, null);
+        }
         CloudSyncManager.fetchDeveloperMetricsAsync(activity, metrics -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
 
@@ -90,17 +96,23 @@ public class DeveloperStatsHelper {
               .append(" (build ").append(BuildConfig.VERSION_CODE).append(")\n\n");
 
             sb.append("CLOUD USAGE (ALL DEVICES)\n");
-            sb.append("• Unique device installs / downloads: ")
-              .append(metrics.cloudInstalls >= 0 ? metrics.cloudInstalls : "Pending SQL setup / offline")
+            if (!metrics.cloudStatusMessage.isEmpty()) {
+                sb.append("• Status: ").append(metrics.cloudStatusMessage).append("\n");
+            }
+            sb.append("• App downloads (unique devices): ")
+              .append(metrics.cloudInstalls >= 0 ? metrics.cloudInstalls : "Unavailable")
               .append("\n");
-            sb.append("• Total registered users: ")
-              .append(metrics.cloudUsers >= 0 ? metrics.cloudUsers : "Offline")
+            sb.append("• People who used Antara (active): ")
+              .append(metrics.cloudActiveUsers >= 0 ? metrics.cloudActiveUsers : "Unavailable")
+              .append("\n");
+            sb.append("• Registered accounts (all devices): ")
+              .append(metrics.cloudUsers >= 0 ? metrics.cloudUsers : "Unavailable")
               .append("\n");
             sb.append("• Total reflection sessions: ")
-              .append(metrics.cloudSessions >= 0 ? metrics.cloudSessions : "Offline")
+              .append(metrics.cloudSessions >= 0 ? metrics.cloudSessions : "Unavailable")
               .append("\n");
-            sb.append("• Feedback submissions: ")
-              .append(metrics.cloudFeedbackCount >= 0 ? metrics.cloudFeedbackCount : "Pending SQL setup / offline")
+            sb.append("• Cloud feedback submissions: ")
+              .append(metrics.cloudFeedbackCount >= 0 ? metrics.cloudFeedbackCount : "Unavailable")
               .append("\n\n");
 
             sb.append("THIS DEVICE (LOCAL DB)\n");

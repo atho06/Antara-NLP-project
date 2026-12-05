@@ -78,8 +78,11 @@ public class CloudSyncManager {
 
     public static class DeveloperMetrics {
         public final boolean cloudAvailable;
+        public final boolean cloudConfigured;
+        public final String cloudStatusMessage;
         public final int cloudInstalls;
         public final int cloudUsers;
+        public final int cloudActiveUsers;
         public final int cloudSessions;
         public final int cloudFeedbackCount;
         public final int localUsers;
@@ -87,13 +90,17 @@ public class CloudSyncManager {
         public final int localFeedbackCount;
         public final List<FeedbackItem> recentFeedback;
 
-        public DeveloperMetrics(boolean cloudAvailable, int cloudInstalls, int cloudUsers,
+        public DeveloperMetrics(boolean cloudAvailable, boolean cloudConfigured, String cloudStatusMessage,
+                                int cloudInstalls, int cloudUsers, int cloudActiveUsers,
                                 int cloudSessions, int cloudFeedbackCount,
                                 int localUsers, int localSessions, int localFeedbackCount,
                                 List<FeedbackItem> recentFeedback) {
             this.cloudAvailable = cloudAvailable;
+            this.cloudConfigured = cloudConfigured;
+            this.cloudStatusMessage = cloudStatusMessage != null ? cloudStatusMessage : "";
             this.cloudInstalls = cloudInstalls;
             this.cloudUsers = cloudUsers;
+            this.cloudActiveUsers = cloudActiveUsers;
             this.cloudSessions = cloudSessions;
             this.cloudFeedbackCount = cloudFeedbackCount;
             this.localUsers = localUsers;
@@ -324,7 +331,7 @@ public class CloudSyncManager {
                     body.put("streak_count", 0);
                     body.put("last_streak_date", "");
 
-                    httpRequest(appCtx, "POST", "/rest/v1/antara_users", body.toString(), "resolution=merge-duplicates");
+                    httpRequest(appCtx, "POST", "/rest/v1/antara_users?on_conflict=email", body.toString(), "resolution=merge-duplicates");
                 } catch (Exception ignored) {
                 }
             }
@@ -635,11 +642,15 @@ public class CloudSyncManager {
                     prefs.edit().putString("install_id", installId).apply();
                 }
 
+                java.text.SimpleDateFormat iso = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
+                iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+
                 JSONObject body = new JSONObject();
                 body.put("install_id", installId);
                 body.put("device_model", Build.MANUFACTURER + " " + Build.MODEL);
                 body.put("android_version", "Android " + Build.VERSION.RELEASE);
                 body.put("app_version", BuildConfig.VERSION_NAME);
+                body.put("last_seen_at", iso.format(new java.util.Date()));
                 httpRequest(appCtx, "POST", "/rest/v1/antara_app_installs?on_conflict=install_id",
                         body.toString(), "resolution=merge-duplicates");
             } catch (Exception ignored) {}
@@ -687,18 +698,34 @@ public class CloudSyncManager {
             int localSessions = dbHelper.getLocalTableCount(AntaraDatabaseHelper.TABLE_SESSIONS);
             int localFeedback = dbHelper.getLocalTableCount(AntaraDatabaseHelper.TABLE_FEEDBACK);
 
-            boolean cloudOk = CloudConfig.isConfigured(appCtx);
+            boolean cloudConfigured = CloudConfig.isConfigured(appCtx);
             int cloudInstalls = -1;
             int cloudUsers = -1;
+            int cloudActiveUsers = -1;
             int cloudSessions = -1;
             int cloudFeedback = -1;
             List<FeedbackItem> feedbackItems = new ArrayList<>();
+            StringBuilder statusMsg = new StringBuilder();
 
-            if (cloudOk) {
-                cloudInstalls = fetchExactRowCount(appCtx, "antara_app_installs");
-                cloudUsers = fetchExactRowCount(appCtx, "antara_users");
-                cloudSessions = fetchExactRowCount(appCtx, "antara_sessions");
-                cloudFeedback = fetchExactRowCount(appCtx, "antara_feedback");
+            if (!cloudConfigured) {
+                statusMsg.append("Not built with SUPABASE_URL / SUPABASE_ANON_KEY GitHub Secrets");
+            } else if (!NetworkHelper.isOnline(appCtx)) {
+                statusMsg.append("Device is offline — check internet connection");
+            } else {
+                String[] errHolder = new String[1];
+                cloudInstalls = fetchExactRowCount(appCtx, "antara_app_installs", errHolder);
+                cloudUsers = fetchExactRowCount(appCtx, "antara_users", errHolder);
+                cloudSessions = fetchExactRowCount(appCtx, "antara_sessions", errHolder);
+                cloudFeedback = fetchExactRowCount(appCtx, "antara_feedback", errHolder);
+                cloudActiveUsers = fetchDistinctSessionUserCount(appCtx);
+
+                if (cloudUsers >= 0 || cloudSessions >= 0 || cloudInstalls >= 0) {
+                    statusMsg.append("Connected to Supabase cloud");
+                } else if (errHolder[0] != null && !errHolder[0].isEmpty()) {
+                    statusMsg.append(errHolder[0]);
+                } else {
+                    statusMsg.append("Could not reach Supabase");
+                }
 
                 try {
                     String fbResp = httpRequest(appCtx, "GET",
@@ -721,8 +748,10 @@ public class CloudSyncManager {
             }
 
             final DeveloperMetrics result = new DeveloperMetrics(
-                    cloudOk && (cloudUsers >= 0 || cloudSessions >= 0 || cloudInstalls >= 0),
-                    cloudInstalls, cloudUsers, cloudSessions, cloudFeedback,
+                    cloudConfigured && (cloudUsers >= 0 || cloudSessions >= 0 || cloudInstalls >= 0),
+                    cloudConfigured,
+                    statusMsg.toString(),
+                    cloudInstalls, cloudUsers, cloudActiveUsers, cloudSessions, cloudFeedback,
                     localUsers, localSessions, localFeedback, feedbackItems
             );
             MAIN_HANDLER.post(() -> {
@@ -731,7 +760,23 @@ public class CloudSyncManager {
         });
     }
 
-    private static int fetchExactRowCount(Context ctx, String tableName) {
+    private static int fetchDistinctSessionUserCount(Context ctx) {
+        try {
+            String resp = httpRequest(ctx, "GET", "/rest/v1/antara_sessions?select=user_email", null, null);
+            if (resp != null && resp.startsWith("[")) {
+                JSONArray arr = new JSONArray(resp);
+                java.util.HashSet<String> uniqueEmails = new java.util.HashSet<>();
+                for (int i = 0; i < arr.length(); i++) {
+                    String em = arr.getJSONObject(i).optString("user_email", "").trim().toLowerCase(Locale.ROOT);
+                    if (!em.isEmpty()) uniqueEmails.add(em);
+                }
+                return uniqueEmails.size();
+            }
+        } catch (Exception ignored) {}
+        return -1;
+    }
+
+    private static int fetchExactRowCount(Context ctx, String tableName, String[] errOut) {
         HttpURLConnection conn = null;
         try {
             String baseUrl = CloudConfig.getSupabaseUrl(ctx);
@@ -756,9 +801,21 @@ public class CloudSyncManager {
                         return Integer.parseInt(totalStr);
                     }
                 }
+                return 0;
+            } else if (errOut != null) {
+                if (code == 404) {
+                    errOut[0] = "Supabase table missing (HTTP 404) — run supabase_schema.sql in Supabase SQL Editor";
+                } else if (code == 401 || code == 403) {
+                    errOut[0] = "Supabase permission denied (HTTP " + code + ") — check SUPABASE_ANON_KEY & RLS";
+                } else {
+                    errOut[0] = "Supabase HTTP " + code;
+                }
             }
             return -1;
         } catch (Exception e) {
+            if (errOut != null && (errOut[0] == null || errOut[0].isEmpty())) {
+                errOut[0] = "Network error: " + (e.getMessage() != null ? e.getMessage() : "unreachable");
+            }
             return -1;
         } finally {
             if (conn != null) conn.disconnect();
