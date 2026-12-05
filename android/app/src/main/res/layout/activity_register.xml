@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/Antara.Screen.Scroll"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
     android:background="?attr/antaraBackground">
 
+    <!-- Step 0: Welcome Message (fades in, then slowly transitions to email signup) -->
     <LinearLayout
+        android:id="@+id/layout_reg_welcome"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_margin">
 
         <View
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:id="@+id/reg_welcome_motif"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
             android:background="@drawable/motif_breath"
             android:importantForAccessibility="no" />
 
@@ -18,196 +24,290 @@
             style="@style/Antara.Text.Display"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_m"
-            android:text="Create your space" />
+            android:layout_marginTop="24dp"
+            android:gravity="center"
+            android:text="Welcome to Antara" />
 
         <TextView
             style="@style/Antara.Text.Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_s"
-            android:text="Set up a profile to begin. Your account is stored on this device." />
-
-        <LinearLayout
-            style="@style/Antara.Card"
-            android:layout_marginTop="@dimen/space_section">
-
-            <TextView
-                style="@style/Antara.Text.Label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Your details" />
-
-            <TextView
-                style="@style/Antara.Text.FieldLabel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_group"
-                android:labelFor="@id/et_reg_name"
-                android:text="Full name" />
-
-            <EditText
-                android:id="@+id/et_reg_name"
-                style="@style/Antara.Input"
-                android:layout_marginTop="@dimen/space_s"
-                android:autofillHints="name"
-                android:hint="How should Antara greet you?"
-                android:inputType="textPersonName|textCapWords" />
-
-            <TextView
-                style="@style/Antara.Text.FieldLabel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_group"
-                android:labelFor="@id/et_reg_email"
-                android:text="Email" />
-
-            <EditText
-                android:id="@+id/et_reg_email"
-                style="@style/Antara.Input"
-                android:layout_marginTop="@dimen/space_s"
-                android:autofillHints="emailAddress"
-                android:hint="you@example.com"
-                android:inputType="textEmailAddress" />
-
-            <TextView
-                style="@style/Antara.Text.FieldLabel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_group"
-                android:labelFor="@id/et_reg_password"
-                android:text="Password" />
-
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_s">
-
-                <EditText
-                    android:id="@+id/et_reg_password"
-                    style="@style/Antara.Input"
-                    android:layout_marginTop="0dp"
-                    android:paddingEnd="48dp"
-                    android:autofillHints="newPassword"
-                    android:hint="At least 6 characters"
-                    android:inputType="textPassword" />
-
-                <ImageButton
-                    android:id="@+id/btn_reg_toggle_password"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_gravity="end|center_vertical"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Show password"
-                    android:src="@drawable/ic_visibility" />
-
-            </FrameLayout>
-
-            <TextView
-                style="@style/Antara.Text.FieldLabel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_group"
-                android:labelFor="@id/et_reg_phone"
-                android:text="Phone number (optional)" />
-
-            <EditText
-                android:id="@+id/et_reg_phone"
-                style="@style/Antara.Input"
-                android:layout_marginTop="@dimen/space_s"
-                android:autofillHints="phone"
-                android:hint="Optional"
-                android:inputType="phone" />
-
-        </LinearLayout>
-
-        <LinearLayout
-            style="@style/Antara.Card"
-            android:layout_marginTop="@dimen/space_section">
-
-            <TextView
-                style="@style/Antara.Text.Label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Trusted contact (optional)" />
-
-            <TextView
-                style="@style/Antara.Text.Small"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_s"
-                android:text="Someone you trust to keep handy in the app if you want to reach out. You can add or change this later in Settings." />
-
-            <TextView
-                style="@style/Antara.Text.FieldLabel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_group"
-                android:labelFor="@id/et_reg_contact_name"
-                android:text="Contact name" />
-
-            <EditText
-                android:id="@+id/et_reg_contact_name"
-                style="@style/Antara.Input"
-                android:layout_marginTop="@dimen/space_s"
-                android:hint="Name"
-                android:inputType="textPersonName|textCapWords" />
-
-            <TextView
-                style="@style/Antara.Text.FieldLabel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_group"
-                android:labelFor="@id/et_reg_contact_phone"
-                android:text="Contact phone" />
-
-            <EditText
-                android:id="@+id/et_reg_contact_phone"
-                style="@style/Antara.Input"
-                android:layout_marginTop="@dimen/space_s"
-                android:hint="Phone number"
-                android:inputType="phone" />
-
-            <TextView
-                style="@style/Antara.Text.FieldLabel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_group"
-                android:labelFor="@id/et_reg_contact_email"
-                android:text="Contact email" />
-
-            <EditText
-                android:id="@+id/et_reg_contact_email"
-                style="@style/Antara.Input"
-                android:layout_marginTop="@dimen/space_s"
-                android:hint="Email address"
-                android:inputType="textEmailAddress" />
-
-        </LinearLayout>
-
-        <Button
-            android:id="@+id/btn_reg_submit"
-            style="@style/Antara.Button.Primary"
-            android:layout_marginTop="@dimen/space_section"
-            android:text="Create account" />
-
-        <Button
-            android:id="@+id/tv_reg_login"
-            style="@style/Antara.Button.Text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="@dimen/space_m"
-            android:text="Already have an account? Sign in" />
-
-        <TextView
-            style="@style/Antara.Text.Caption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_group"
+            android:layout_marginTop="10dp"
             android:gravity="center"
-            android:text="Your account and reflections stay in a local database on this device." />
-
+            android:text="Take a gentle breath. Let's create a quiet, private space just for you." />
     </LinearLayout>
 
-</ScrollView>
+    <!-- Multi-step Registration Flow -->
+    <ScrollView
+        android:id="@+id/scroll_reg_flow"
+        style="@style/Antara.Screen.Scroll"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <View
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:background="@drawable/motif_breath"
+                android:importantForAccessibility="no" />
+
+            <!-- STEP 1: Email & Password + Verification -->
+            <LinearLayout
+                android:id="@+id/layout_step_email"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="visible">
+
+                <TextView
+                    style="@style/Antara.Text.Label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_m"
+                    android:text="STEP 1 OF 3 • EMAIL" />
+
+                <TextView
+                    style="@style/Antara.Text.Display"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_s"
+                    android:text="Create your account" />
+
+                <TextView
+                    style="@style/Antara.Text.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_s"
+                    android:text="Start with your email and a password. We'll send a verification code before setting up the rest." />
+
+                <LinearLayout
+                    style="@style/Antara.Card"
+                    android:layout_marginTop="@dimen/space_section">
+
+                    <TextView
+                        style="@style/Antara.Text.FieldLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:labelFor="@id/et_reg_email"
+                        android:text="Email address" />
+
+                    <EditText
+                        android:id="@+id/et_reg_email"
+                        style="@style/Antara.Input"
+                        android:layout_marginTop="@dimen/space_s"
+                        android:autofillHints="emailAddress"
+                        android:hint="you@example.com"
+                        android:inputType="textEmailAddress" />
+
+                    <TextView
+                        style="@style/Antara.Text.FieldLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_group"
+                        android:labelFor="@id/et_reg_password"
+                        android:text="Password" />
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_s">
+
+                        <EditText
+                            android:id="@+id/et_reg_password"
+                            style="@style/Antara.Input"
+                            android:layout_marginTop="0dp"
+                            android:autofillHints="newPassword"
+                            android:hint="At least 6 characters"
+                            android:inputType="textPassword"
+                            android:paddingEnd="48dp" />
+
+                        <ImageButton
+                            android:id="@+id/btn_reg_toggle_password"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_gravity="end|center_vertical"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="Show password"
+                            android:src="@drawable/ic_visibility" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_reg_submit"
+                    style="@style/Antara.Button.Primary"
+                    android:layout_marginTop="@dimen/space_section"
+                    android:text="Verify email &amp; continue" />
+
+                <Button
+                    android:id="@+id/tv_reg_login"
+                    style="@style/Antara.Button.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="@dimen/space_m"
+                    android:text="Already have an account? Sign in" />
+            </LinearLayout>
+
+            <!-- STEP 2: Name (shown only after email confirmation) -->
+            <LinearLayout
+                android:id="@+id/layout_step_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/Antara.Text.Label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_m"
+                    android:text="STEP 2 OF 3 • YOUR NAME" />
+
+                <TextView
+                    style="@style/Antara.Text.Display"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_s"
+                    android:text="What should we call you?" />
+
+                <TextView
+                    style="@style/Antara.Text.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_s"
+                    android:text="Your email is confirmed. Enter your name so Antara can greet you warmly." />
+
+                <LinearLayout
+                    style="@style/Antara.Card"
+                    android:layout_marginTop="@dimen/space_section">
+
+                    <TextView
+                        style="@style/Antara.Text.FieldLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:labelFor="@id/et_reg_name"
+                        android:text="Your name" />
+
+                    <EditText
+                        android:id="@+id/et_reg_name"
+                        style="@style/Antara.Input"
+                        android:layout_marginTop="@dimen/space_s"
+                        android:autofillHints="name"
+                        android:hint="How should Antara greet you?"
+                        android:inputType="textPersonName|textCapWords" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_reg_name_next"
+                    style="@style/Antara.Button.Primary"
+                    android:layout_marginTop="@dimen/space_section"
+                    android:text="Continue" />
+            </LinearLayout>
+
+            <!-- STEP 3: Emergency Contact + Skip for now -->
+            <LinearLayout
+                android:id="@+id/layout_step_contact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/Antara.Text.Label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_m"
+                    android:text="STEP 3 OF 3 • SUPPORT" />
+
+                <TextView
+                    style="@style/Antara.Text.Display"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_s"
+                    android:text="Emergency contact" />
+
+                <TextView
+                    style="@style/Antara.Text.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_s"
+                    android:text="Someone you trust to keep handy if you ever want to reach out. You can always add or update this later in Settings." />
+
+                <LinearLayout
+                    style="@style/Antara.Card"
+                    android:layout_marginTop="@dimen/space_section">
+
+                    <TextView
+                        style="@style/Antara.Text.FieldLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:labelFor="@id/et_reg_contact_name"
+                        android:text="Contact name" />
+
+                    <EditText
+                        android:id="@+id/et_reg_contact_name"
+                        style="@style/Antara.Input"
+                        android:layout_marginTop="@dimen/space_s"
+                        android:hint="e.g. Mom, sister, best friend"
+                        android:inputType="textPersonName|textCapWords" />
+
+                    <TextView
+                        style="@style/Antara.Text.FieldLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_group"
+                        android:labelFor="@id/et_reg_contact_phone"
+                        android:text="Contact phone" />
+
+                    <EditText
+                        android:id="@+id/et_reg_contact_phone"
+                        style="@style/Antara.Input"
+                        android:layout_marginTop="@dimen/space_s"
+                        android:hint="Phone number"
+                        android:inputType="phone" />
+
+                    <TextView
+                        style="@style/Antara.Text.FieldLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_group"
+                        android:labelFor="@id/et_reg_contact_email"
+                        android:text="Contact email" />
+
+                    <EditText
+                        android:id="@+id/et_reg_contact_email"
+                        style="@style/Antara.Input"
+                        android:layout_marginTop="@dimen/space_s"
+                        android:hint="Email address (for SMS/email notification)"
+                        android:inputType="textEmailAddress" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_reg_contact_save"
+                    style="@style/Antara.Button.Primary"
+                    android:layout_marginTop="@dimen/space_section"
+                    android:text="Save &amp; continue" />
+
+                <Button
+                    android:id="@+id/btn_reg_contact_skip"
+                    style="@style/Antara.Button.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="@dimen/space_m"
+                    android:text="Skip for now" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/Antara.Text.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_group"
+                android:gravity="center"
+                android:text="Your account and reflections stay private on this device." />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

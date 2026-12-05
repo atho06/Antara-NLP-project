@@ -45,6 +45,7 @@ import com.antara.app.nlp.QuestionBank;
 import com.antara.app.utils.CycleTrackerHelper;
 import com.antara.app.utils.EmergencyContactHelper;
 import com.antara.app.utils.GroundingExerciseHelper;
+import com.antara.app.utils.PersonaHelper;
 import com.antara.app.utils.ThemeHelper;
 
 import java.text.SimpleDateFormat;
@@ -182,12 +183,13 @@ public class ChatActivity extends AppCompatActivity {
             if (category == null) category = "daily_routine";
             targetSeconds = durationMinutes * 60;
 
-            messageList.add(new ChatMessage(
-                    "Hello, I'm Antara. I'm here to listen with care, without judgment. We can begin whenever you're ready.",
-                    false
-            ));
-
             AntaraDatabaseHelper.UserProfile initProfile = dbHelper.getUserProfile(sessionManager.getUserId());
+            String personaKey = (initProfile != null && PersonaHelper.isValidKey(initProfile.companionPersona))
+                    ? initProfile.companionPersona
+                    : sessionManager.getCompanionPersona();
+            PersonaHelper.Persona activePersona = PersonaHelper.getOrDefault(personaKey);
+            messageList.add(new ChatMessage(activePersona.greeting, false));
+
             boolean alreadyTracking = initProfile != null && (initProfile.cycleTracking || !initProfile.lastPeriodDate.isEmpty());
             if ("cycle_mood".equals(category) && !alreadyTracking) {
                 hasOfferedCycleSetupThisSession = true;
@@ -561,6 +563,9 @@ public class ChatActivity extends AppCompatActivity {
         rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
 
         int remainingSeconds = targetSeconds > 0 ? Math.max(0, targetSeconds - secondsElapsed) : -1;
+        String personaKey = (profile != null && PersonaHelper.isValidKey(profile.companionPersona))
+                ? profile.companionPersona
+                : sessionManager.getCompanionPersona();
 
         LlmChatService.generateReplyAsync(
                 this,
@@ -570,6 +575,7 @@ public class ChatActivity extends AppCompatActivity {
                 userName,
                 contactName,
                 remainingSeconds,
+                personaKey,
                 new LlmChatService.Callback() {
                     @Override
                     public void onSuccess(LlmChatService.LlmReply reply) {

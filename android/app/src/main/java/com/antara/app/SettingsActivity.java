@@ -22,6 +22,7 @@ import com.antara.app.data.DraftSessionManager;
 import com.antara.app.data.SessionManager;
 import com.antara.app.utils.CycleTrackerHelper;
 import com.antara.app.utils.EmergencyContactHelper;
+import com.antara.app.utils.PersonaHelper;
 import com.antara.app.utils.ThemeHelper;
 
 import java.util.Random;
@@ -32,6 +33,8 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView tvContactName, tvContactPhone, tvContactEmail;
     private Button btnEditProfile, btnEditContact;
     private TextView tvCurrentCycle;
+    private TextView tvCurrentPersona, tvCurrentPersonaDesc;
+    private Button btnChangePersona;
     private TextView btnLogout;
     private TextView btnDeleteAccount;
 
@@ -67,6 +70,9 @@ public class SettingsActivity extends AppCompatActivity {
         btnEditProfile = findViewById(R.id.btn_edit_profile);
         btnEditContact = findViewById(R.id.btn_edit_contact);
         tvCurrentCycle = findViewById(R.id.tv_current_cycle);
+        tvCurrentPersona = findViewById(R.id.tv_current_persona);
+        tvCurrentPersonaDesc = findViewById(R.id.tv_current_persona_desc);
+        btnChangePersona = findViewById(R.id.btn_change_persona);
         btnLogout = findViewById(R.id.btn_settings_logout);
         btnDeleteAccount = findViewById(R.id.btn_settings_delete_account);
 
@@ -82,6 +88,15 @@ public class SettingsActivity extends AppCompatActivity {
         if (rowCycle != null) {
             rowCycle.setOnClickListener(v -> showCycleSelectionDialog());
         }
+
+        View.OnClickListener openPersonaPicker = v -> {
+            Intent intent = new Intent(SettingsActivity.this, PersonaSelectionActivity.class);
+            intent.putExtra(PersonaSelectionActivity.EXTRA_IS_ONBOARDING, false);
+            startActivity(intent);
+        };
+        View rowPersona = findViewById(R.id.row_settings_persona);
+        if (rowPersona != null) rowPersona.setOnClickListener(openPersonaPicker);
+        if (btnChangePersona != null) btnChangePersona.setOnClickListener(openPersonaPicker);
 
         TextView tvSettingsVersion = findViewById(R.id.tv_settings_version);
         if (tvSettingsVersion != null) {
@@ -209,6 +224,12 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadProfileData();
+    }
+
     private void loadProfileData() {
         long userId = sessionManager.getUserId();
         AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
@@ -240,6 +261,14 @@ public class SettingsActivity extends AppCompatActivity {
             if (tvCurrentCycle != null) {
                 CycleTrackerHelper.CycleInfo cycleInfo = CycleTrackerHelper.computeCycleInfo(profile);
                 tvCurrentCycle.setText(cycleInfo.phaseDisplay);
+            }
+
+            PersonaHelper.Persona persona = PersonaHelper.getOrDefault(profile.companionPersona);
+            if (tvCurrentPersona != null) {
+                tvCurrentPersona.setText(persona.getDisplayLabel());
+            }
+            if (tvCurrentPersonaDesc != null) {
+                tvCurrentPersonaDesc.setText(persona.description);
             }
         }
     }

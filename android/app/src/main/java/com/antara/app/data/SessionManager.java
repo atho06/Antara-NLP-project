@@ -10,6 +10,7 @@ public class SessionManager {
     private static final String KEY_USER_NAME = "logged_user_name";
     private static final String KEY_USER_EMAIL = "logged_user_email";
     private static final String KEY_IS_LOGGED_IN = "is_logged_in";
+    private static final String KEY_COMPANION_PERSONA = "companion_persona";
 
     private SharedPreferences prefs;
     private SharedPreferences.Editor editor;
@@ -20,11 +21,25 @@ public class SessionManager {
     }
 
     public void setLogin(long userId, String name, String email) {
+        setLogin(userId, name, email, "");
+    }
+
+    public void setLogin(long userId, String name, String email, String personaKey) {
         editor.putLong(KEY_USER_ID, userId);
         editor.putString(KEY_USER_NAME, name);
         editor.putString(KEY_USER_EMAIL, email);
+        editor.putString(KEY_COMPANION_PERSONA, personaKey != null ? personaKey : "");
         editor.putBoolean(KEY_IS_LOGGED_IN, true);
         editor.apply();
+    }
+
+    public void setCompanionPersona(String personaKey) {
+        editor.putString(KEY_COMPANION_PERSONA, personaKey != null ? personaKey : "");
+        editor.apply();
+    }
+
+    public String getCompanionPersona() {
+        return prefs.getString(KEY_COMPANION_PERSONA, "");
     }
 
     public boolean isLoggedIn() {

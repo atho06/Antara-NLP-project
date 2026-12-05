@@ -12,8 +12,10 @@ import android.view.animation.AccelerateDecelerateInterpolator;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.antara.app.data.AntaraDatabaseHelper;
 import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.SessionManager;
+import com.antara.app.utils.PersonaHelper;
 import com.antara.app.utils.ThemeHelper;
 
 public class SplashActivity extends AppCompatActivity {
@@ -54,7 +56,18 @@ public class SplashActivity extends AppCompatActivity {
                 SessionManager sm = new SessionManager(SplashActivity.this);
                 Intent intent;
                 if (sm.isLoggedIn()) {
-                    intent = new Intent(SplashActivity.this, MainActivity.class);
+                    AntaraDatabaseHelper db = new AntaraDatabaseHelper(SplashActivity.this);
+                    AntaraDatabaseHelper.UserProfile profile = db.getUserProfile(sm.getUserId());
+                    if (profile == null) {
+                        sm.logout();
+                        intent = new Intent(SplashActivity.this, LoginActivity.class);
+                    } else if (!PersonaHelper.isValidKey(profile.companionPersona)) {
+                        intent = new Intent(SplashActivity.this, PersonaSelectionActivity.class);
+                        intent.putExtra(PersonaSelectionActivity.EXTRA_IS_ONBOARDING, true);
+                    } else {
+                        sm.setCompanionPersona(profile.companionPersona);
+                        intent = new Intent(SplashActivity.this, MainActivity.class);
+                    }
                 } else {
                     intent = new Intent(SplashActivity.this, LoginActivity.class);
                 }

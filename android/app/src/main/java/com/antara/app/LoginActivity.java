@@ -19,6 +19,7 @@ import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.EmailService;
 import com.antara.app.data.SessionManager;
 import com.antara.app.utils.PasswordToggleHelper;
+import com.antara.app.utils.PersonaHelper;
 import com.antara.app.utils.ThemeHelper;
 
 import java.util.Random;
@@ -76,12 +77,22 @@ public class LoginActivity extends AppCompatActivity {
                 String userName = (profile != null && profile.fullName != null && !profile.fullName.trim().isEmpty())
                         ? profile.fullName.trim()
                         : "Friend";
-                sessionManager.setLogin(userId, userName, email);
+                String personaKey = (profile != null && profile.companionPersona != null)
+                        ? profile.companionPersona.trim()
+                        : "";
+                sessionManager.setLogin(userId, userName, email, personaKey);
                 String greeting = syncedFromCloud
                         ? "Welcome back, " + userName + ". History synced."
                         : "Welcome back, " + userName + ".";
                 Toast.makeText(LoginActivity.this, greeting, Toast.LENGTH_SHORT).show();
-                Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+                Intent intent;
+                if (!PersonaHelper.isValidKey(personaKey)) {
+                    intent = new Intent(LoginActivity.this, PersonaSelectionActivity.class);
+                    intent.putExtra(PersonaSelectionActivity.EXTRA_IS_ONBOARDING, true);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                } else {
+                    intent = new Intent(LoginActivity.this, MainActivity.class);
+                }
                 startActivity(intent);
                 finish();
             } else {
