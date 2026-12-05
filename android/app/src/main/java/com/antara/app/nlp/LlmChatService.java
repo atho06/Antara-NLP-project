@@ -10,10 +10,12 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -22,18 +24,26 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Privacy-preserving Gemini chat client for Antara.
  * - Scrubs all PII on-device via PiiScrubber before sending.
  * - Sends only the last 6 anonymized turns + focus topic + optional cycle context.
- * - Never attaches user ID, email, or journal history.
- * - No random/hardcoded fallback: reports errors cleanly so the user can retry.
+ * - Uses current Gemini 3 models with JSON structured output & minimal thinking for fast, complete replies.
+ * - Never leaks raw JSON, HTTP codes, or "timeout" errors into user chat bubbles.
  */
 public class LlmChatService {
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+
+    private static final String[] GEMINI_MODELS = {
+            "gemini-3.5-flash-lite",
+            "gemini-3.6-flash",
+            "gemini-3.1-flash-lite"
+    };
 
     public static class LlmReply {
         public final String replyText;
@@ -83,19 +93,25 @@ public class LlmChatService {
             try {
                 String rawContent = callGemini(apiKey, systemPrompt, recentScrubbed);
                 if (rawContent == null || rawContent.trim().isEmpty()) {
-                    postError(callback, "Couldn't reach Antara's reflection assistant right now. Please try again.");
+                    postError(callback, "Couldn't reach Antara right now. Please tap Retry in a moment.");
                     return;
                 }
 
                 final LlmReply parsed = parseLlmJson(rawContent);
+                if (parsed.replyText.isEmpty()) {
+                    postError(callback, "Antara had trouble phrasing that reply. Please tap Retry.");
+                    return;
+                }
+
                 MAIN_HANDLER.post(() -> {
                     if (callback != null) callback.onSuccess(parsed);
                 });
+            } catch (SocketTimeoutException ste) {
+                postError(callback, "Antara is taking a little longer than usual to reply. Please tap Retry.");
+            } catch (IOException ioe) {
+                postError(callback, "Couldn't reach Antara right now. Please check your internet and tap Retry.");
             } catch (Exception e) {
-                String detail = (e.getMessage() != null && !e.getMessage().isEmpty())
-                        ? e.getMessage()
-                        : "Connection interrupted. Please check your internet and tap Retry.";
-                postError(callback, detail);
+                postError(callback, "Antara couldn't respond just now. Please tap Retry in a moment.");
             }
         });
     }
@@ -129,18 +145,9 @@ public class LlmChatService {
         return sb.toString();
     }
 
-    private static final String[] GEMINI_MODELS = {
-            "gemini-3.5-flash-lite",
-            "gemini-2.5-flash-lite"
-    };
-
     private static String callGemini(String apiKey,
                                      String systemPrompt,
                                      List<ChatMessage> messages) throws Exception {
-        // Normalize conversation turns:
-        // 1. Merge consecutive messages of the same role.
-        // 2. Move any leading model turns into systemPrompt so contents starts with "user".
-        // 3. Ensure contents ends with a "user" turn (never prefilled model output).
         List<String> normRoles = new ArrayList<>();
         List<String> normTexts = new ArrayList<>();
         for (ChatMessage m : messages) {
@@ -168,7 +175,7 @@ public class LlmChatService {
             normTexts.remove(normTexts.size() - 1);
         }
         if (normRoles.isEmpty()) {
-            throw new Exception("Please type a message to start reflecting.");
+            throw new IllegalStateException("No user prompt found");
         }
 
         JSONObject body = new JSONObject();
@@ -189,19 +196,51 @@ public class LlmChatService {
         }
         body.put("contents", contents);
 
+        // Ensure complete structured JSON and minimal thinking latency
+        JSONObject genConfig = new JSONObject();
+        genConfig.put("responseMimeType", "application/json");
+        genConfig.put("maxOutputTokens", 700);
+        genConfig.put("temperature", 0.7);
+        JSONObject thinkingConfig = new JSONObject();
+        thinkingConfig.put("thinkingLevel", "MINIMAL");
+        genConfig.put("thinkingConfig", thinkingConfig);
+
+        JSONObject responseSchema = new JSONObject();
+        responseSchema.put("type", "object");
+        JSONObject props = new JSONObject();
+        props.put("reply", new JSONObject().put("type", "string"));
+        props.put("options", new JSONObject()
+                .put("type", "array")
+                .put("items", new JSONObject().put("type", "string")));
+        responseSchema.put("properties", props);
+        JSONArray reqFields = new JSONArray();
+        reqFields.put("reply");
+        reqFields.put("options");
+        responseSchema.put("required", reqFields);
+        genConfig.put("responseJsonSchema", responseSchema);
+
+        body.put("generationConfig", genConfig);
+
         Exception lastError = null;
         for (int i = 0; i < GEMINI_MODELS.length; i++) {
-            try {
-                return callGeminiModel(apiKey, GEMINI_MODELS[i], body);
-            } catch (GeminiHttpException e) {
-                lastError = e;
-                boolean canRetryModel = (e.code == 404 || e.code == 503 || e.code == 429);
-                if (!canRetryModel || i == GEMINI_MODELS.length - 1) {
-                    throw e;
+            String model = GEMINI_MODELS[i];
+            for (int attempt = 0; attempt < 2; attempt++) {
+                try {
+                    return callGeminiModel(apiKey, model, body);
+                } catch (SocketTimeoutException ste) {
+                    lastError = ste;
+                    if (attempt == 0) continue; // Retry once on transient timeout
+                } catch (GeminiHttpException e) {
+                    lastError = e;
+                    boolean canTryNextModel = (e.code == 404 || e.code == 503 || e.code == 429 || e.code == 400);
+                    if (!canTryNextModel) {
+                        throw e;
+                    }
+                    break; // Move directly to next model
                 }
             }
         }
-        throw (lastError != null) ? lastError : new Exception("Unable to reach Gemini right now.");
+        throw (lastError != null) ? lastError : new IOException("Unable to reach Gemini");
     }
 
     private static class GeminiHttpException extends Exception {
@@ -219,8 +258,8 @@ public class LlmChatService {
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
         try {
             conn.setRequestMethod("POST");
-            conn.setConnectTimeout(12000);
-            conn.setReadTimeout(15000);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(25000);
             conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
             conn.setRequestProperty("x-goog-api-key", apiKey);
             conn.setDoOutput(true);
@@ -231,24 +270,24 @@ public class LlmChatService {
             int code = conn.getResponseCode();
             if (code < 200 || code >= 300) {
                 String errBody = readStreamSafe(conn.getErrorStream());
-                String errMsg = errBody;
-                try {
-                    JSONObject errJson = new JSONObject(errBody);
-                    if (errJson.has("error")) {
-                        errMsg = errJson.getJSONObject("error").optString("message", errBody);
-                    }
-                } catch (Exception ignored) {}
-                throw new GeminiHttpException(code, "Gemini (" + code + ", " + model + "): " + errMsg);
+                throw new GeminiHttpException(code, errBody);
             }
 
             String resp = readStream(conn.getInputStream());
             JSONObject root = new JSONObject(resp);
-            return root.getJSONArray("candidates")
+            JSONArray parts = root.getJSONArray("candidates")
                     .getJSONObject(0)
                     .getJSONObject("content")
-                    .getJSONArray("parts")
-                    .getJSONObject(0)
-                    .getString("text");
+                    .getJSONArray("parts");
+
+            StringBuilder textOut = new StringBuilder();
+            for (int i = 0; i < parts.length(); i++) {
+                JSONObject part = parts.getJSONObject(i);
+                if (part.optBoolean("thought", false)) continue;
+                String t = part.optString("text", "");
+                if (!t.isEmpty()) textOut.append(t);
+            }
+            return textOut.toString();
         } finally {
             conn.disconnect();
         }
@@ -264,7 +303,7 @@ public class LlmChatService {
     }
 
     private static LlmReply parseLlmJson(String raw) {
-        String trimmed = raw.trim();
+        String trimmed = raw != null ? raw.trim() : "";
         if (trimmed.startsWith("```")) {
             int firstNewline = trimmed.indexOf('\n');
             if (firstNewline != -1) {
@@ -275,34 +314,104 @@ public class LlmChatService {
             }
         }
 
+        // 1. Clean complete JSON parse
         try {
             int braceStart = trimmed.indexOf('{');
             int braceEnd = trimmed.lastIndexOf('}');
             if (braceStart != -1 && braceEnd > braceStart) {
                 JSONObject obj = new JSONObject(trimmed.substring(braceStart, braceEnd + 1));
                 String reply = obj.optString("reply", "").trim();
-                List<String> options = new ArrayList<>();
-                JSONArray optArr = obj.optJSONArray("options");
-                if (optArr != null) {
-                    for (int i = 0; i < optArr.length() && options.size() < 3; i++) {
-                        String opt = optArr.optString(i, "").trim();
-                        if (!opt.isEmpty() && !looksLikeTherapistPrompt(opt)) {
-                            options.add(opt);
-                        }
-                    }
-                }
-                List<String> defaults = Arrays.asList("Yeah, that feels true", "It's been building up", "I need a quiet moment");
-                for (String def : defaults) {
-                    if (options.size() >= 3) break;
-                    if (!options.contains(def)) options.add(def);
-                }
+                List<String> options = extractOptionsArray(obj.optJSONArray("options"));
+                fillDefaultOptions(options);
                 if (!reply.isEmpty()) {
                     return new LlmReply(reply, options);
                 }
             }
         } catch (Exception ignored) {}
 
-        return new LlmReply(trimmed, Arrays.asList("Yeah, that feels true", "It's been building up", "I'm still processing it"));
+        // 2. Fallback extraction if JSON was truncated (never expose raw '{ "reply": ...' text!)
+        String extractedReply = extractReplyFromPartialJson(trimmed);
+        if (!extractedReply.isEmpty()) {
+            List<String> opts = extractPartialOptions(trimmed);
+            fillDefaultOptions(opts);
+            return new LlmReply(extractedReply, opts);
+        }
+
+        // 3. Final safety scrub so raw JSON syntax never reaches a user bubble
+        if (trimmed.startsWith("{") || trimmed.startsWith("[") || trimmed.contains("\"reply\"")) {
+            return new LlmReply("", new ArrayList<>());
+        }
+
+        List<String> defaults = new ArrayList<>();
+        fillDefaultOptions(defaults);
+        return new LlmReply(trimmed, defaults);
+    }
+
+    private static String extractReplyFromPartialJson(String text) {
+        Matcher complete = Pattern.compile("\"reply\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"").matcher(text);
+        if (complete.find()) {
+            return unescapeJsonString(complete.group(1)).trim();
+        }
+        Matcher truncated = Pattern.compile("\"reply\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)$").matcher(text);
+        if (truncated.find()) {
+            String partial = unescapeJsonString(truncated.group(1)).trim();
+            // Trim incomplete trailing word if cut mid-word
+            int lastPunct = Math.max(partial.lastIndexOf('.'), Math.max(partial.lastIndexOf('?'), partial.lastIndexOf('!')));
+            if (lastPunct > 20) {
+                partial = partial.substring(0, lastPunct + 1);
+            }
+            return partial;
+        }
+        return "";
+    }
+
+    private static List<String> extractPartialOptions(String text) {
+        List<String> options = new ArrayList<>();
+        int optIdx = text.indexOf("\"options\"");
+        if (optIdx != -1) {
+            String tail = text.substring(optIdx);
+            Matcher m = Pattern.compile("\"((?:\\\\.|[^\"\\\\])*)\"").matcher(tail);
+            boolean firstIsKey = true;
+            while (m.find() && options.size() < 3) {
+                String val = unescapeJsonString(m.group(1)).trim();
+                if (firstIsKey && "options".equalsIgnoreCase(val)) {
+                    firstIsKey = false;
+                    continue;
+                }
+                firstIsKey = false;
+                if (!val.isEmpty() && !looksLikeTherapistPrompt(val)) {
+                    options.add(val);
+                }
+            }
+        }
+        return options;
+    }
+
+    private static List<String> extractOptionsArray(JSONArray optArr) {
+        List<String> options = new ArrayList<>();
+        if (optArr != null) {
+            for (int i = 0; i < optArr.length() && options.size() < 3; i++) {
+                String opt = optArr.optString(i, "").trim();
+                if (!opt.isEmpty() && !looksLikeTherapistPrompt(opt)) {
+                    options.add(opt);
+                }
+            }
+        }
+        return options;
+    }
+
+    private static void fillDefaultOptions(List<String> options) {
+        List<String> defaults = Arrays.asList("Yeah, that feels true", "It's been building up", "I need a quiet moment");
+        for (String def : defaults) {
+            if (options.size() >= 3) break;
+            if (!options.contains(def)) options.add(def);
+        }
+    }
+
+    private static String unescapeJsonString(String s) {
+        return s.replace("\\n", "\n")
+                .replace("\\\"", "\"")
+                .replace("\\\\", "\\");
     }
 
     private static boolean looksLikeTherapistPrompt(String opt) {

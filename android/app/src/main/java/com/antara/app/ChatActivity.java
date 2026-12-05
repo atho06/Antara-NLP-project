@@ -82,6 +82,8 @@ public class ChatActivity extends AppCompatActivity {
     // Interruption / Abrupt Exit Resumption State
     private boolean isResumingInterruptionCheckIn = false;
     private boolean isSessionFinished = false;
+    private boolean isRequestInFlight = false;
+    private boolean lastBotMessageWasError = false;
     private long currentSessionId = -1L;
 
     // Cycle Onboarding Chat State (0 = inactive, 1 = start date, 2 = period days, 3 = cycle length)
@@ -424,6 +426,8 @@ public class ChatActivity extends AppCompatActivity {
             return;
         }
 
+        clearTransientErrorBubble();
+
         if (cycleOnboardingStep == 1 && "pick exact date".equalsIgnoreCase(userText.trim())) {
             openCycleDatePickerInChat();
             return;
@@ -500,7 +504,22 @@ public class ChatActivity extends AppCompatActivity {
         requestLlmReply();
     }
 
+    private void clearTransientErrorBubble() {
+        if (lastBotMessageWasError && !messageList.isEmpty()) {
+            int lastIdx = messageList.size() - 1;
+            if (!messageList.get(lastIdx).isUser()) {
+                messageList.remove(lastIdx);
+                chatAdapter.notifyDataSetChanged();
+            }
+            lastBotMessageWasError = false;
+        }
+    }
+
     private void requestLlmReply() {
+        if (isRequestInFlight) return;
+        isRequestInFlight = true;
+        clearTransientErrorBubble();
+
         long userId = sessionManager.getUserId();
         AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
         String cycleContext = CycleTrackerHelper.buildPromptContext(profile);
@@ -523,10 +542,12 @@ public class ChatActivity extends AppCompatActivity {
                 new LlmChatService.Callback() {
                     @Override
                     public void onSuccess(LlmChatService.LlmReply reply) {
+                        isRequestInFlight = false;
                         if (isFinishing() || isSessionFinished) return;
                         btnSend.setEnabled(true);
                         btnSend.setAlpha(1.0f);
                         chatAdapter.setTyping(false);
+                        lastBotMessageWasError = false;
 
                         messageList.add(new ChatMessage(reply.replyText, false));
                         chatAdapter.notifyLastMessageInserted();
@@ -537,10 +558,12 @@ public class ChatActivity extends AppCompatActivity {
 
                     @Override
                     public void onError(String errorMessage) {
+                        isRequestInFlight = false;
                         if (isFinishing() || isSessionFinished) return;
                         btnSend.setEnabled(true);
                         btnSend.setAlpha(1.0f);
                         chatAdapter.setTyping(false);
+                        lastBotMessageWasError = true;
 
                         messageList.add(new ChatMessage(errorMessage, false));
                         chatAdapter.notifyLastMessageInserted();
@@ -1413,6 +1436,7 @@ public class ChatActivity extends AppCompatActivity {
 
     private void finishSession() {
         isSessionFinished = true;
+        clearTransientErrorBubble();
         cancelInactivityAlarm();
         DraftSessionManager.clearDraft(this, sessionManager.getUserId());
 
