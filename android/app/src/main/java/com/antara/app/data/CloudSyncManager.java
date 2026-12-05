@@ -481,9 +481,31 @@ public class CloudSyncManager {
             if (uResp == null) return false;
 
             pushPendingSessionsInternal(ctx, dbHelper, userId, profile.email.trim().toLowerCase(Locale.ROOT));
+            pushPendingFeedbackInternal(ctx, dbHelper, userId, profile.email.trim().toLowerCase(Locale.ROOT), profile.fullName);
             return true;
         } catch (Exception e) {
             return false;
+        }
+    }
+
+    private static void pushPendingFeedbackInternal(Context ctx, AntaraDatabaseHelper dbHelper,
+                                                    long userId, String email, String fullName) {
+        List<AntaraDatabaseHelper.FeedbackRecord> pending = dbHelper.getUnsyncedFeedback(userId);
+        for (AntaraDatabaseHelper.FeedbackRecord f : pending) {
+            try {
+                JSONObject body = new JSONObject();
+                body.put("user_email", email != null ? email.trim().toLowerCase(Locale.ROOT) : "");
+                body.put("user_name", (fullName != null && !fullName.trim().isEmpty()) ? fullName.trim() : "Anonymous");
+                body.put("category", f.category != null ? f.category : "General experience");
+                body.put("rating", f.rating);
+                body.put("feedback_text", f.text != null ? f.text.trim() : "");
+                body.put("app_version", BuildConfig.VERSION_NAME);
+
+                String resp = httpRequest(ctx, "POST", "/rest/v1/antara_feedback", body.toString(), "return=minimal");
+                if (resp != null) {
+                    dbHelper.markFeedbackSynced(f.id);
+                }
+            } catch (Exception ignored) {}
         }
     }
 
@@ -664,10 +686,27 @@ public class CloudSyncManager {
                                            final int rating,
                                            final String feedbackText,
                                            final SyncCallback callback) {
+        submitFeedbackAsync(context, -1L, userEmail, userName, category, rating, feedbackText, callback);
+    }
+
+    public static void submitFeedbackAsync(final Context context,
+                                           final long localFeedbackId,
+                                           final String userEmail,
+                                           final String userName,
+                                           final String category,
+                                           final int rating,
+                                           final String feedbackText,
+                                           final SyncCallback callback) {
         final Context appCtx = context.getApplicationContext();
         EXECUTOR.execute(() -> {
             boolean ok = false;
-            if (CloudConfig.isConfigured(appCtx)) {
+            String msg;
+            if (!CloudConfig.isConfigured(appCtx)) {
+                msg = "Not built with SUPABASE_URL / SUPABASE_ANON_KEY GitHub Secrets";
+            } else if (!NetworkHelper.isOnline(appCtx)) {
+                msg = "Offline";
+            } else {
+                String[] errHolder = new String[1];
                 try {
                     JSONObject body = new JSONObject();
                     body.put("user_email", userEmail != null ? userEmail.trim().toLowerCase(Locale.ROOT) : "");
@@ -677,17 +716,72 @@ public class CloudSyncManager {
                     body.put("feedback_text", feedbackText != null ? feedbackText.trim() : "");
                     body.put("app_version", BuildConfig.VERSION_NAME);
 
-                    String resp = httpRequest(appCtx, "POST", "/rest/v1/antara_feedback", body.toString(), "return=minimal");
+                    String resp = httpRequestWithError(appCtx, "POST", "/rest/v1/antara_feedback",
+                            body.toString(), "return=minimal", errHolder);
                     ok = (resp != null);
-                } catch (Exception ignored) {}
+                    if (ok && localFeedbackId > 0) {
+                        new AntaraDatabaseHelper(appCtx).markFeedbackSynced(localFeedbackId);
+                    }
+                } catch (Exception e) {
+                    errHolder[0] = e.getMessage();
+                }
+                msg = ok ? "Feedback sent to Antara team"
+                        : (errHolder[0] != null && !errHolder[0].isEmpty() ? errHolder[0] : "Could not reach Supabase");
             }
             final boolean finalOk = ok;
+            final String finalMsg = msg;
             MAIN_HANDLER.post(() -> {
                 if (callback != null) {
-                    callback.onComplete(finalOk, finalOk ? "Feedback sent to Antara team" : "Saved locally");
+                    callback.onComplete(finalOk, finalMsg);
                 }
             });
         });
+    }
+
+    private static String httpRequestWithError(Context ctx, String method, String pathAndQuery,
+                                               String jsonBody, String preferHeader, String[] errOut) {
+        HttpURLConnection conn = null;
+        try {
+            String baseUrl = CloudConfig.getSupabaseUrl(ctx);
+            String apiKey = CloudConfig.getSupabaseKey(ctx);
+            if (baseUrl.isEmpty() || apiKey.isEmpty()) return null;
+
+            URL url = new URL(baseUrl + pathAndQuery);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod(method);
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+            conn.setRequestProperty("apikey", apiKey);
+            conn.setRequestProperty("Authorization", "Bearer " + apiKey);
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            if (preferHeader != null) {
+                conn.setRequestProperty("Prefer", preferHeader);
+            }
+            if (jsonBody != null) {
+                conn.setDoOutput(true);
+                byte[] out = jsonBody.getBytes(StandardCharsets.UTF_8);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(out);
+                }
+            }
+            int code = conn.getResponseCode();
+            if (code >= 200 && code < 300) {
+                return "";
+            }
+            if (errOut != null) {
+                errOut[0] = code == 404
+                        ? "Supabase table missing (HTTP 404) — run supabase_schema.sql"
+                        : ("HTTP " + code);
+            }
+            return null;
+        } catch (Exception e) {
+            if (errOut != null) {
+                errOut[0] = e.getMessage() != null ? e.getMessage() : "network error";
+            }
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
     }
 
     public static void fetchDeveloperMetricsAsync(final Context context, final MetricsCallback callback) {

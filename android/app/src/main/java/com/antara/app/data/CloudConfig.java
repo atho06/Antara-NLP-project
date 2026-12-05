@@ -93,6 +93,9 @@ public class CloudConfig {
     private static String cleanUrl(String url) {
         if (url == null) return "";
         String trimmed = url.trim();
+        if (!trimmed.isEmpty() && !trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
+            trimmed = "https://" + trimmed;
+        }
         while (trimmed.endsWith("/")) {
             trimmed = trimmed.substring(0, trimmed.length() - 1);
         }

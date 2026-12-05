@@ -16,8 +16,10 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.antara.app.data.AntaraDatabaseHelper;
+import com.antara.app.data.CloudConfig;
 import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.SessionManager;
+import com.antara.app.utils.NetworkHelper;
 import com.antara.app.utils.ThemeHelper;
 
 public class FeedbackActivity extends AppCompatActivity {
@@ -108,40 +110,60 @@ public class FeedbackActivity extends AppCompatActivity {
                 int rating = (int) rbRating.getRating();
                 long userId = sessionManager.getUserId();
 
-                dbHelper.saveFeedback(userId, category, rating, feedbackText);
-
-                btnSubmit.setEnabled(false);
-                btnSubmit.setText("Sending...");
-                CloudSyncManager.submitFeedbackAsync(
-                        FeedbackActivity.this,
-                        sessionManager.getUserEmail(),
-                        sessionManager.getUserName(),
-                        category,
-                        rating,
-                        feedbackText,
-                        (sent, msg) -> {
-                            if (isFinishing() || isDestroyed()) return;
-                            btnSubmit.setEnabled(true);
-                            btnSubmit.setText("Send feedback");
-
-                            String dialogMsg = sent
-                                    ? "Thank you! Your feedback has been sent to the Antara team."
-                                    : "Your note has been saved on this device. Please ensure you're online so it reaches the team.";
-
-                            new AlertDialog.Builder(FeedbackActivity.this)
-                                    .setTitle(sent ? "Feedback sent" : "Feedback saved")
-                                    .setMessage(dialogMsg)
-                                    .setPositiveButton("Done", new DialogInterface.OnClickListener() {
-                                        @Override
-                                        public void onClick(DialogInterface dialog, int which) {
-                                            finish();
-                                        }
-                                    })
-                                    .setCancelable(false)
-                                    .show();
-                        }
-                );
+                final long feedbackId = dbHelper.saveFeedback(userId, category, rating, feedbackText);
+                submitToCloud(feedbackId, category, rating, feedbackText);
             }
         });
+    }
+
+    private void submitToCloud(final long feedbackId, final String category, final int rating, final String feedbackText) {
+        btnSubmit.setEnabled(false);
+        btnSubmit.setText("Sending...");
+        CloudSyncManager.submitFeedbackAsync(
+                FeedbackActivity.this,
+                feedbackId,
+                sessionManager.getUserEmail(),
+                sessionManager.getUserName(),
+                category,
+                rating,
+                feedbackText,
+                (sent, msg) -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    btnSubmit.setEnabled(true);
+                    btnSubmit.setText("Send feedback");
+
+                    if (sent) {
+                        new AlertDialog.Builder(FeedbackActivity.this)
+                                .setTitle("Feedback sent")
+                                .setMessage("Thank you! Your feedback has been sent to the Antara team.")
+                                .setPositiveButton("Done", (dialog, which) -> finish())
+                                .setCancelable(false)
+                                .show();
+                        return;
+                    }
+
+                    boolean online = NetworkHelper.isOnline(FeedbackActivity.this);
+                    String title = "Feedback saved locally";
+                    String dialogMsg;
+                    if (!online) {
+                        dialogMsg = "You're currently offline. Your feedback is saved on this device and will automatically sync to the team once you're back online.";
+                    } else if (!CloudConfig.isConfigured(FeedbackActivity.this)) {
+                        dialogMsg = "Your feedback was saved on this device, but cloud sync isn't configured in this APK build yet (missing SUPABASE_URL / SUPABASE_ANON_KEY).";
+                    } else {
+                        dialogMsg = "Your feedback is saved on this device and queued to sync automatically.\n\nReason: " + msg;
+                    }
+
+                    AlertDialog.Builder builder = new AlertDialog.Builder(FeedbackActivity.this)
+                            .setTitle(title)
+                            .setMessage(dialogMsg)
+                            .setPositiveButton("Done", (dialog, which) -> finish())
+                            .setCancelable(false);
+                    if (online && CloudConfig.isConfigured(FeedbackActivity.this)) {
+                        builder.setNeutralButton("Retry", (dialog, which) ->
+                                submitToCloud(feedbackId, category, rating, feedbackText));
+                    }
+                    builder.show();
+                }
+        );
     }
 }

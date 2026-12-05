@@ -21,7 +21,7 @@ import java.util.Locale;
 public class AntaraDatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "antara_local.db";
-    private static final int DATABASE_VERSION = 6;
+    private static final int DATABASE_VERSION = 7;
 
     // Table: Users
     public static final String TABLE_USERS = "users";
@@ -79,6 +79,7 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
     public static final String COL_FEEDBACK_CATEGORY = "category";
     public static final String COL_FEEDBACK_RATING = "rating";
     public static final String COL_FEEDBACK_TEXT = "feedback_text";
+    public static final String COL_FEEDBACK_SYNCED = "synced";
     public static final String COL_FEEDBACK_CREATED_AT = "created_at";
 
     public AntaraDatabaseHelper(Context context) {
@@ -139,6 +140,7 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
                 + COL_FEEDBACK_CATEGORY + " TEXT, "
                 + COL_FEEDBACK_RATING + " INTEGER, "
                 + COL_FEEDBACK_TEXT + " TEXT, "
+                + COL_FEEDBACK_SYNCED + " INTEGER DEFAULT 0, "
                 + COL_FEEDBACK_CREATED_AT + " TEXT)";
 
         db.execSQL(createUsersTable);
@@ -211,7 +213,13 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
                 + COL_FEEDBACK_CATEGORY + " TEXT, "
                 + COL_FEEDBACK_RATING + " INTEGER, "
                 + COL_FEEDBACK_TEXT + " TEXT, "
+                + COL_FEEDBACK_SYNCED + " INTEGER DEFAULT 0, "
                 + COL_FEEDBACK_CREATED_AT + " TEXT)");
+        if (oldVersion < 7) {
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_FEEDBACK + " ADD COLUMN " + COL_FEEDBACK_SYNCED + " INTEGER DEFAULT 0");
+            } catch (Exception ignored) {}
+        }
     }
 
     // Password Hashing
@@ -663,6 +671,20 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
         return 0;
     }
 
+    public static class FeedbackRecord {
+        public final long id;
+        public final String category;
+        public final int rating;
+        public final String text;
+
+        public FeedbackRecord(long id, String category, int rating, String text) {
+            this.id = id;
+            this.category = category;
+            this.rating = rating;
+            this.text = text;
+        }
+    }
+
     // Save Feedback
     public long saveFeedback(long userId, String category, int rating, String text) {
         SQLiteDatabase db = this.getWritableDatabase();
@@ -671,8 +693,33 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
         cv.put(COL_FEEDBACK_CATEGORY, category != null ? category : "General");
         cv.put(COL_FEEDBACK_RATING, rating);
         cv.put(COL_FEEDBACK_TEXT, text != null ? text.trim() : "");
+        cv.put(COL_FEEDBACK_SYNCED, 0);
         cv.put(COL_FEEDBACK_CREATED_AT, new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date()));
         return db.insert(TABLE_FEEDBACK, null, cv);
+    }
+
+    public List<FeedbackRecord> getUnsyncedFeedback(long userId) {
+        List<FeedbackRecord> list = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor c = db.query(TABLE_FEEDBACK,
+                new String[]{COL_FEEDBACK_ID, COL_FEEDBACK_CATEGORY, COL_FEEDBACK_RATING, COL_FEEDBACK_TEXT},
+                COL_FEEDBACK_USER_ID + "=? AND (" + COL_FEEDBACK_SYNCED + "=0 OR " + COL_FEEDBACK_SYNCED + " IS NULL)",
+                new String[]{String.valueOf(userId)}, null, null, COL_FEEDBACK_ID + " ASC");
+        if (c != null && c.moveToFirst()) {
+            do {
+                list.add(new FeedbackRecord(c.getLong(0), c.getString(1), c.getInt(2), c.getString(3)));
+            } while (c.moveToNext());
+            c.close();
+        }
+        return list;
+    }
+
+    public void markFeedbackSynced(long feedbackId) {
+        if (feedbackId <= 0) return;
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put(COL_FEEDBACK_SYNCED, 1);
+        db.update(TABLE_FEEDBACK, cv, COL_FEEDBACK_ID + "=?", new String[]{String.valueOf(feedbackId)});
     }
 
     public int getLocalTableCount(String tableName) {
