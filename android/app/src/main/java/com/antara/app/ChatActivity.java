@@ -45,6 +45,7 @@ import com.antara.app.nlp.QuestionBank;
 import com.antara.app.utils.CycleTrackerHelper;
 import com.antara.app.utils.EmergencyContactHelper;
 import com.antara.app.utils.GroundingExerciseHelper;
+import com.antara.app.utils.NetworkHelper;
 import com.antara.app.utils.PersonaHelper;
 import com.antara.app.utils.ThemeHelper;
 
@@ -112,6 +113,9 @@ public class ChatActivity extends AppCompatActivity {
 
     private final Handler timerHandler = new Handler(Looper.getMainLooper());
     private Runnable timerRunnable;
+
+    private NetworkHelper.Monitor networkMonitor;
+    private AlertDialog offlineAlertDialog;
 
     private AntaraDatabaseHelper dbHelper;
     private SessionManager sessionManager;
@@ -240,6 +244,59 @@ public class ChatActivity extends AppCompatActivity {
         });
 
         startTimer();
+        setupNetworkMonitor();
+    }
+
+    private void setupNetworkMonitor() {
+        networkMonitor = new NetworkHelper.Monitor(this, new NetworkHelper.Listener() {
+            @Override
+            public void onConnectionLost() {
+                if (isFinishing() || isDestroyed() || isSessionFinished) return;
+                showOfflinePrompt(
+                        "Connection lost in between. Please check your internet connection so we can continue your conversation.",
+                        lastBotMessageWasError
+                );
+            }
+
+            @Override
+            public void onConnectionRestored() {
+                if (isFinishing() || isDestroyed() || isSessionFinished) return;
+                if (offlineAlertDialog != null && offlineAlertDialog.isShowing()) {
+                    offlineAlertDialog.dismiss();
+                }
+                Toast.makeText(
+                        ChatActivity.this,
+                        lastBotMessageWasError ? "Back online. Tap Retry to continue." : "Internet connection restored.",
+                        Toast.LENGTH_SHORT
+                ).show();
+            }
+        });
+    }
+
+    private void showOfflinePrompt(String message, boolean withRetry) {
+        if (isFinishing() || isDestroyed() || isSessionFinished) return;
+        if (offlineAlertDialog != null && offlineAlertDialog.isShowing()) return;
+        offlineAlertDialog = NetworkHelper.showCheckInternetDialog(
+                this,
+                message,
+                withRetry ? this::requestLlmReply : null
+        );
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (networkMonitor != null) {
+            networkMonitor.start();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (networkMonitor != null) {
+            networkMonitor.stop();
+        }
     }
 
     private String formatCategoryLabel(String cat) {
@@ -547,8 +604,22 @@ public class ChatActivity extends AppCompatActivity {
 
     private void requestLlmReply() {
         if (isRequestInFlight) return;
-        isRequestInFlight = true;
         clearTransientErrorBubble();
+
+        if (!NetworkHelper.isOnline(this)) {
+            lastBotMessageWasError = true;
+            btnSend.setEnabled(true);
+            btnSend.setAlpha(1.0f);
+            chatAdapter.setTyping(false);
+            messageList.add(new ChatMessage("Connection lost. Please check your internet connection and tap Retry.", false));
+            chatAdapter.notifyLastMessageInserted();
+            rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+            displayOptionButtons(java.util.Collections.singletonList("Retry"));
+            showOfflinePrompt("Your internet connection appears to be off. Please check your internet connection and try again.", true);
+            return;
+        }
+
+        isRequestInFlight = true;
 
         long userId = sessionManager.getUserId();
         AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
@@ -610,6 +681,10 @@ public class ChatActivity extends AppCompatActivity {
                         rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
 
                         displayOptionButtons(java.util.Collections.singletonList("Retry"));
+                        if (!NetworkHelper.isOnline(ChatActivity.this)
+                                || (errorMessage != null && (errorMessage.contains("internet") || errorMessage.contains("Connection lost")))) {
+                            showOfflinePrompt("Connection was lost before Antara could reply. Please check your internet connection and tap Retry.", true);
+                        }
                         if (pendingTimeUpDialog) {
                             wrapUpGraceTicks = 3;
                         }
@@ -1075,8 +1150,9 @@ public class ChatActivity extends AppCompatActivity {
                     }
 
                     boolean userHasDraft = etInput != null && !etInput.getText().toString().trim().isEmpty();
+                    boolean offlineDialogShowing = offlineAlertDialog != null && offlineAlertDialog.isShowing();
                     if (secondsElapsed >= targetSeconds && !isTimeUpPrompted) {
-                        if (isRequestInFlight || userHasDraft) {
+                        if (isRequestInFlight || userHasDraft || offlineDialogShowing) {
                             pendingTimeUpDialog = true;
                             wrapUpGraceTicks = 2;
                         } else if (pendingTimeUpDialog && wrapUpGraceTicks > 0) {
@@ -1613,6 +1689,12 @@ public class ChatActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (networkMonitor != null) {
+            networkMonitor.stop();
+        }
+        if (offlineAlertDialog != null && offlineAlertDialog.isShowing()) {
+            offlineAlertDialog.dismiss();
+        }
         if (timerHandler != null && timerRunnable != null) {
             timerHandler.removeCallbacks(timerRunnable);
         }

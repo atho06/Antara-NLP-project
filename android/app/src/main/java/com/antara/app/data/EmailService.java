@@ -7,6 +7,8 @@ import android.os.Looper;
 
 import androidx.appcompat.app.AlertDialog;
 
+import com.antara.app.utils.NetworkHelper;
+
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -91,6 +93,14 @@ public class EmailService {
             });
             return;
         }
+        if (!NetworkHelper.isOnline(appCtx)) {
+            MAIN_HANDLER.post(() -> {
+                if (callback != null) {
+                    callback.onResult(false, "Connection lost. Please check your internet connection and try again.");
+                }
+            });
+            return;
+        }
 
         EXECUTOR.execute(() -> {
             boolean sent = false;
@@ -141,7 +151,12 @@ public class EmailService {
                 }
             } catch (Exception e) {
                 sent = false;
-                errorDetail = "Email error: " + (e.getMessage() != null ? e.getMessage() : "network failed");
+                if (!NetworkHelper.isOnline(appCtx)) {
+                    errorDetail = "Connection lost. Please check your internet connection.";
+                } else {
+                    errorDetail = "Please check your internet connection. ("
+                            + (e.getMessage() != null ? e.getMessage() : "network error") + ")";
+                }
             }
 
             final boolean finalSent = sent;

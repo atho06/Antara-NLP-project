@@ -289,7 +289,7 @@ public class RegisterActivity extends AppCompatActivity {
             btnResend.setOnClickListener(v -> {
                 if (isSupabaseOtp) {
                     CloudSyncManager.sendSignupVerificationEmailAsync(RegisterActivity.this, email, password, (sent, msg) ->
-                            Toast.makeText(RegisterActivity.this, sent ? "Verification email resent." : "Could not resend right now.", Toast.LENGTH_SHORT).show());
+                            Toast.makeText(RegisterActivity.this, sent ? "Verification email resent." : msg, Toast.LENGTH_LONG).show());
                 } else {
                     String newOtp = generateOtp();
                     EmailService.sendVerificationOtpEmailAsync(RegisterActivity.this, email, "", newOtp, (sent, msg) -> {

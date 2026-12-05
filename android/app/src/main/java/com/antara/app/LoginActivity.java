@@ -18,6 +18,7 @@ import com.antara.app.data.CloudConfig;
 import com.antara.app.data.CloudSyncManager;
 import com.antara.app.data.EmailService;
 import com.antara.app.data.SessionManager;
+import com.antara.app.utils.NetworkHelper;
 import com.antara.app.utils.PasswordToggleHelper;
 import com.antara.app.utils.PersonaHelper;
 import com.antara.app.utils.ThemeHelper;
@@ -96,7 +97,10 @@ public class LoginActivity extends AppCompatActivity {
                 startActivity(intent);
                 finish();
             } else {
-                Toast.makeText(LoginActivity.this, "Email or password did not match.", Toast.LENGTH_SHORT).show();
+                String failMsg = NetworkHelper.isOnline(LoginActivity.this)
+                        ? "Email or password did not match."
+                        : "Unable to sign in offline. Please check your internet connection.";
+                Toast.makeText(LoginActivity.this, failMsg, Toast.LENGTH_LONG).show();
             }
         });
     }

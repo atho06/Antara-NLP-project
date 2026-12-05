@@ -9,6 +9,7 @@ import android.os.Looper;
 import com.antara.app.BuildConfig;
 import com.antara.app.models.ChatMessage;
 import com.antara.app.models.SessionRecord;
+import com.antara.app.utils.NetworkHelper;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -204,7 +205,9 @@ public class CloudSyncManager {
                         if (callback != null) {
                             callback.onComplete(finalSent, finalSent
                                     ? "Verification email sent"
-                                    : "Offline verification mode");
+                                    : (NetworkHelper.isOnline(appCtx)
+                                        ? "Could not send verification email right now"
+                                        : "Connection lost. Please check your internet connection."));
                         }
                     }
                 });
@@ -243,7 +246,9 @@ public class CloudSyncManager {
                         if (callback != null) {
                             callback.onComplete(finalSent, finalSent
                                     ? "Verification email sent"
-                                    : "Offline verification mode");
+                                    : (NetworkHelper.isOnline(appCtx)
+                                        ? "Could not send verification email right now"
+                                        : "Connection lost. Please check your internet connection."));
                         }
                     }
                 });

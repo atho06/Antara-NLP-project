@@ -5,6 +5,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import com.antara.app.models.ChatMessage;
+import com.antara.app.utils.NetworkHelper;
 import com.antara.app.utils.PersonaHelper;
 
 import org.json.JSONArray;
@@ -92,6 +93,10 @@ public class LlmChatService {
                                           final String personaKey,
                                           final Callback callback) {
         final Context appCtx = context.getApplicationContext();
+        if (!NetworkHelper.isOnline(appCtx)) {
+            postError(callback, "Connection lost. Please check your internet connection and tap Retry.");
+            return;
+        }
         final String apiKey = LlmConfig.getApiKey(appCtx);
         if (apiKey.isEmpty()) {
             MAIN_HANDLER.post(() -> {
@@ -131,11 +136,17 @@ public class LlmChatService {
                     if (callback != null) callback.onSuccess(parsed);
                 });
             } catch (SocketTimeoutException ste) {
-                postError(callback, "Antara is taking a little longer than usual to reply. Please tap Retry.");
+                postError(callback, NetworkHelper.isOnline(appCtx)
+                        ? "Antara is taking a little longer than usual to reply. Please check your internet connection or tap Retry."
+                        : "Connection lost. Please check your internet connection and tap Retry.");
             } catch (IOException ioe) {
-                postError(callback, "Couldn't reach Antara right now. Please check your internet and tap Retry.");
+                postError(callback, NetworkHelper.isOnline(appCtx)
+                        ? "Couldn't reach Antara right now. Please check your internet connection and tap Retry."
+                        : "Connection lost. Please check your internet connection and tap Retry.");
             } catch (Exception e) {
-                postError(callback, "Antara couldn't respond just now. Please tap Retry in a moment.");
+                postError(callback, NetworkHelper.isOnline(appCtx)
+                        ? "Antara couldn't respond just now. Please tap Retry in a moment."
+                        : "Connection lost. Please check your internet connection and tap Retry.");
             }
         });
     }
