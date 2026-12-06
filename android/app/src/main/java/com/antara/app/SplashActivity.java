@@ -32,6 +32,18 @@ public class SplashActivity extends AppCompatActivity {
 
         CloudSyncManager.registerInstallAsync(this);
 
+        View content = findViewById(R.id.splash_content);
+        if (content != null) {
+            content.setAlpha(0f);
+            content.setTranslationY(18f);
+            content.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(750)
+                    .setInterpolator(new AccelerateDecelerateInterpolator())
+                    .start();
+        }
+
         View motif = findViewById(R.id.splash_motif);
         if (motif != null) {
             ObjectAnimator scaleX = ObjectAnimator.ofFloat(motif, View.SCALE_X, 0.94f, 1.05f);
@@ -76,7 +88,7 @@ public class SplashActivity extends AppCompatActivity {
                 finish();
             }
         };
-        handler.postDelayed(navigateRunnable, 1500);
+        handler.postDelayed(navigateRunnable, 2000);
     }
 
     @Override

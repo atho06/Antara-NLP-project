@@ -26,7 +26,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:gravity="center"
-            android:text="Welcome to Antara" />
+            android:text="Let's create your space" />
 
         <TextView
             style="@style/Antara.Text.Body"
@@ -34,7 +34,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:gravity="center"
-            android:text="Take a gentle breath. Let's create a quiet, private space just for you." />
+            android:text="A few quiet steps to get started." />
     </LinearLayout>
 
     <!-- Multi-step Registration Flow -->

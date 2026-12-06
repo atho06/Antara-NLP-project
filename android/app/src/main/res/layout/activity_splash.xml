@@ -2,11 +2,12 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background"
+    android:background="?attr/antaraBackground"
     android:paddingStart="@dimen/screen_margin"
     android:paddingEnd="@dimen/screen_margin">
 
     <LinearLayout
+        android:id="@+id/splash_content"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_centerInParent="true"
@@ -25,7 +26,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_section"
-            android:text="@string/app_name" />
+            android:gravity="center"
+            android:text="Welcome to Antara" />
 
         <TextView
             style="@style/Antara.Text.Body"
@@ -33,7 +35,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_s"
             android:gravity="center"
-            android:text="@string/tagline" />
+            android:text="Take a gentle breath. A quiet, private space just for you." />
 
     </LinearLayout>
 
