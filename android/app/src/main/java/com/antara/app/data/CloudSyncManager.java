@@ -616,9 +616,7 @@ public class CloudSyncManager {
             conn.setRequestMethod(method);
             conn.setConnectTimeout(8000);
             conn.setReadTimeout(8000);
-            conn.setRequestProperty("apikey", apiKey);
-            conn.setRequestProperty("Authorization", "Bearer " + apiKey);
-            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            applySupabaseHeaders(conn, apiKey);
             if (preferHeader != null) {
                 conn.setRequestProperty("Prefer", preferHeader);
             }
@@ -751,9 +749,7 @@ public class CloudSyncManager {
             conn.setRequestMethod(method);
             conn.setConnectTimeout(8000);
             conn.setReadTimeout(8000);
-            conn.setRequestProperty("apikey", apiKey);
-            conn.setRequestProperty("Authorization", "Bearer " + apiKey);
-            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            applySupabaseHeaders(conn, apiKey);
             if (preferHeader != null) {
                 conn.setRequestProperty("Prefer", preferHeader);
             }
@@ -770,8 +766,8 @@ public class CloudSyncManager {
             }
             if (errOut != null) {
                 errOut[0] = code == 404
-                        ? "Supabase table missing (HTTP 404) — run supabase_schema.sql"
-                        : ("HTTP " + code);
+                        ? "Table missing (HTTP 404) on " + url.getHost() + " — run supabase_schema.sql"
+                        : ("HTTP " + code + " on " + url.getHost());
             }
             return null;
         } catch (Exception e) {
@@ -882,8 +878,7 @@ public class CloudSyncManager {
             conn.setRequestMethod("GET");
             conn.setConnectTimeout(8000);
             conn.setReadTimeout(8000);
-            conn.setRequestProperty("apikey", apiKey);
-            conn.setRequestProperty("Authorization", "Bearer " + apiKey);
+            applySupabaseHeaders(conn, apiKey);
             conn.setRequestProperty("Prefer", "count=exact");
 
             int code = conn.getResponseCode();
@@ -898,11 +893,11 @@ public class CloudSyncManager {
                 return 0;
             } else if (errOut != null) {
                 if (code == 404) {
-                    errOut[0] = "Supabase table missing (HTTP 404) — run supabase_schema.sql in Supabase SQL Editor";
+                    errOut[0] = "Table missing (HTTP 404) on " + url.getHost() + " — run supabase_schema.sql";
                 } else if (code == 401 || code == 403) {
-                    errOut[0] = "Supabase permission denied (HTTP " + code + ") — check SUPABASE_ANON_KEY & RLS";
+                    errOut[0] = "Permission denied (HTTP " + code + ") on " + url.getHost() + " — check SUPABASE_ANON_KEY & RLS";
                 } else {
-                    errOut[0] = "Supabase HTTP " + code;
+                    errOut[0] = "Supabase HTTP " + code + " on " + url.getHost();
                 }
             }
             return -1;
@@ -914,5 +909,13 @@ public class CloudSyncManager {
         } finally {
             if (conn != null) conn.disconnect();
         }
+    }
+
+    private static void applySupabaseHeaders(HttpURLConnection conn, String apiKey) {
+        conn.setRequestProperty("apikey", apiKey);
+        if (apiKey != null && apiKey.startsWith("eyJ")) {
+            conn.setRequestProperty("Authorization", "Bearer " + apiKey);
+        }
+        conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
     }
 }

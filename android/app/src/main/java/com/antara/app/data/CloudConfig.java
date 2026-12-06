@@ -99,6 +99,14 @@ public class CloudConfig {
         while (trimmed.endsWith("/")) {
             trimmed = trimmed.substring(0, trimmed.length() - 1);
         }
+        if (trimmed.endsWith("/rest/v1")) {
+            trimmed = trimmed.substring(0, trimmed.length() - "/rest/v1".length());
+        } else if (trimmed.endsWith("/auth/v1")) {
+            trimmed = trimmed.substring(0, trimmed.length() - "/auth/v1".length());
+        }
+        while (trimmed.endsWith("/")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
         return trimmed;
     }
 }
