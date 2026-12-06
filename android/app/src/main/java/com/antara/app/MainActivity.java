@@ -27,6 +27,7 @@ import com.antara.app.data.SessionManager;
 import com.antara.app.models.SessionRecord;
 import com.antara.app.utils.CycleTrackerHelper;
 import com.antara.app.utils.NetworkHelper;
+import com.antara.app.utils.SubscriptionHelper;
 import com.antara.app.utils.ThemeHelper;
 import com.antara.app.utils.TimeSyncHelper;
 
@@ -74,6 +75,7 @@ public class MainActivity extends AppCompatActivity {
     // Feedback / community card views
     private View cardSupporterPreview;
     private Button btnSupporterLearn;
+    private TextView tvHomePlanStatus;
 
     private TimeSyncHelper.Ticker timeTicker;
     private NetworkHelper.Monitor networkMonitor;
@@ -131,6 +133,11 @@ public class MainActivity extends AppCompatActivity {
 
         cardSupporterPreview = findViewById(R.id.card_supporter_preview);
         btnSupporterLearn = findViewById(R.id.btn_supporter_learn);
+        tvHomePlanStatus = findViewById(R.id.tv_home_plan_status);
+        if (tvHomePlanStatus != null) {
+            tvHomePlanStatus.setOnClickListener(v ->
+                    startActivity(new Intent(MainActivity.this, SubscriptionActivity.class)));
+        }
 
         refreshRealTimeHeader();
 
@@ -164,6 +171,18 @@ public class MainActivity extends AppCompatActivity {
                 else if (catPos == 3) categoryKey = "cycle_mood";
                 else if (catPos == 4) categoryKey = "relationships";
                 else if (catPos == 5) categoryKey = "general";
+
+                AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(sessionManager.getUserId());
+                if (!SubscriptionHelper.canStartReflection(profile)) {
+                    Intent subIntent = new Intent(MainActivity.this, SubscriptionActivity.class);
+                    subIntent.putExtra(SubscriptionActivity.EXTRA_FROM_LIMIT_GATE, true);
+                    subIntent.putExtra(SubscriptionActivity.EXTRA_LAUNCH_CHAT_AFTER, true);
+                    subIntent.putExtra(SubscriptionActivity.EXTRA_CHAT_DURATION, durationMins);
+                    subIntent.putExtra(SubscriptionActivity.EXTRA_CHAT_CATEGORY, categoryKey);
+                    startActivity(subIntent);
+                    overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+                    return;
+                }
 
                 Intent intent = new Intent(MainActivity.this, ChatActivity.class);
                 intent.putExtra("duration_minutes", durationMins);
@@ -442,6 +461,9 @@ public class MainActivity extends AppCompatActivity {
 
         // Cycle rhythm and music
         AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
+        if (tvHomePlanStatus != null) {
+            tvHomePlanStatus.setText(SubscriptionHelper.getPlanStatusSummary(profile) + " • View plans");
+        }
         CycleTrackerHelper.CycleInfo cycleInfo = CycleTrackerHelper.computeCycleInfo(profile);
         if (cycleInfo.trackingEnabled && !"not_tracking".equals(cycleInfo.phaseKey)) {
             if (tvCycleHomeTitle != null) {

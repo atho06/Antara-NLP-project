@@ -21,7 +21,7 @@ import java.util.Locale;
 public class AntaraDatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "antara_local.db";
-    private static final int DATABASE_VERSION = 7;
+    private static final int DATABASE_VERSION = 8;
 
     // Table: Users
     public static final String TABLE_USERS = "users";
@@ -44,6 +44,9 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
     public static final String COL_USER_STREAK_COUNT = "streak_count";
     public static final String COL_USER_LAST_STREAK_DATE = "last_streak_date";
     public static final String COL_USER_PERSONA = "companion_persona";
+    public static final String COL_USER_SUB_PLAN = "subscription_plan";
+    public static final String COL_USER_SUB_EXPIRES_AT = "subscription_expires_at";
+    public static final String COL_USER_TRIALS_USED = "free_trials_used";
     public static final String COL_USER_CREATED_AT = "created_at";
 
     // Table: Sessions
@@ -108,6 +111,9 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
                 + COL_USER_STREAK_COUNT + " INTEGER DEFAULT 0, "
                 + COL_USER_LAST_STREAK_DATE + " TEXT DEFAULT '', "
                 + COL_USER_PERSONA + " TEXT DEFAULT '', "
+                + COL_USER_SUB_PLAN + " TEXT DEFAULT 'free_trial', "
+                + COL_USER_SUB_EXPIRES_AT + " INTEGER DEFAULT 0, "
+                + COL_USER_TRIALS_USED + " INTEGER DEFAULT 0, "
                 + COL_USER_CREATED_AT + " TEXT)";
 
         String createSessionsTable = "CREATE TABLE " + TABLE_SESSIONS + " ("
@@ -220,6 +226,22 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
                 db.execSQL("ALTER TABLE " + TABLE_FEEDBACK + " ADD COLUMN " + COL_FEEDBACK_SYNCED + " INTEGER DEFAULT 0");
             } catch (Exception ignored) {}
         }
+        if (oldVersion < 8) {
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_USERS + " ADD COLUMN " + COL_USER_SUB_PLAN + " TEXT DEFAULT 'free_trial'");
+            } catch (Exception ignored) {}
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_USERS + " ADD COLUMN " + COL_USER_SUB_EXPIRES_AT + " INTEGER DEFAULT 0");
+            } catch (Exception ignored) {}
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_USERS + " ADD COLUMN " + COL_USER_TRIALS_USED + " INTEGER DEFAULT 0");
+            } catch (Exception ignored) {}
+            try {
+                db.execSQL("UPDATE " + TABLE_USERS + " SET " + COL_USER_TRIALS_USED + " = MIN(5, (SELECT COUNT(*) FROM "
+                        + TABLE_SESSIONS + " WHERE " + TABLE_SESSIONS + "." + COL_SESS_USER_ID + " = "
+                        + TABLE_USERS + "." + COL_USER_ID + "))");
+            } catch (Exception ignored) {}
+        }
     }
 
     // Password Hashing
@@ -267,6 +289,9 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
         values.put(COL_USER_STREAK_COUNT, 0);
         values.put(COL_USER_LAST_STREAK_DATE, "");
         values.put(COL_USER_PERSONA, "");
+        values.put(COL_USER_SUB_PLAN, "free_trial");
+        values.put(COL_USER_SUB_EXPIRES_AT, 0L);
+        values.put(COL_USER_TRIALS_USED, 0);
         values.put(COL_USER_CREATED_AT, new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date()));
 
         return db.insert(TABLE_USERS, null, values);
@@ -304,12 +329,15 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
         public final int periodDurationDays;
         public final int cycleLengthDays;
         public final String companionPersona;
+        public final String subscriptionPlan;
+        public final long subscriptionExpiresAt;
+        public final int freeTrialsUsed;
 
         public UserProfile(long id, String fullName, String email, String phone,
                            String trustedContactName, String trustedContactPhone, String trustedContactEmail,
                            String menstrualPhase, int streakCount) {
             this(id, fullName, email, phone, trustedContactName, trustedContactPhone,
-                    trustedContactEmail, menstrualPhase, streakCount, false, "", 5, 28, "");
+                    trustedContactEmail, menstrualPhase, streakCount, false, "", 5, 28, "", "free_trial", 0L, 0);
         }
 
         public UserProfile(long id, String fullName, String email, String phone,
@@ -319,7 +347,7 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
                            int periodDurationDays, int cycleLengthDays) {
             this(id, fullName, email, phone, trustedContactName, trustedContactPhone,
                     trustedContactEmail, menstrualPhase, streakCount, cycleTracking,
-                    lastPeriodDate, periodDurationDays, cycleLengthDays, "");
+                    lastPeriodDate, periodDurationDays, cycleLengthDays, "", "free_trial", 0L, 0);
         }
 
         public UserProfile(long id, String fullName, String email, String phone,
@@ -327,6 +355,17 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
                            String menstrualPhase, int streakCount,
                            boolean cycleTracking, String lastPeriodDate,
                            int periodDurationDays, int cycleLengthDays, String companionPersona) {
+            this(id, fullName, email, phone, trustedContactName, trustedContactPhone,
+                    trustedContactEmail, menstrualPhase, streakCount, cycleTracking,
+                    lastPeriodDate, periodDurationDays, cycleLengthDays, companionPersona, "free_trial", 0L, 0);
+        }
+
+        public UserProfile(long id, String fullName, String email, String phone,
+                           String trustedContactName, String trustedContactPhone, String trustedContactEmail,
+                           String menstrualPhase, int streakCount,
+                           boolean cycleTracking, String lastPeriodDate,
+                           int periodDurationDays, int cycleLengthDays, String companionPersona,
+                           String subscriptionPlan, long subscriptionExpiresAt, int freeTrialsUsed) {
             this.id = id;
             this.fullName = fullName != null ? fullName : "Antara Friend";
             this.email = email != null ? email : "";
@@ -341,6 +380,9 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
             this.periodDurationDays = periodDurationDays > 0 ? periodDurationDays : 5;
             this.cycleLengthDays = cycleLengthDays > 0 ? cycleLengthDays : 28;
             this.companionPersona = companionPersona != null ? companionPersona : "";
+            this.subscriptionPlan = (subscriptionPlan != null && !subscriptionPlan.isEmpty()) ? subscriptionPlan : "free_trial";
+            this.subscriptionExpiresAt = subscriptionExpiresAt;
+            this.freeTrialsUsed = Math.max(0, freeTrialsUsed);
         }
     }
 
@@ -396,9 +438,25 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
                 if (ps != null) persona = ps;
             }
 
+            String subPlan = "free_trial";
+            int spIdx = cursor.getColumnIndex(COL_USER_SUB_PLAN);
+            if (spIdx != -1) {
+                String sp = cursor.getString(spIdx);
+                if (sp != null && !sp.isEmpty()) subPlan = sp;
+            }
+
+            long subExpiresAt = 0L;
+            int seIdx = cursor.getColumnIndex(COL_USER_SUB_EXPIRES_AT);
+            if (seIdx != -1) subExpiresAt = cursor.getLong(seIdx);
+
+            int trialsUsed = 0;
+            int tuIdx = cursor.getColumnIndex(COL_USER_TRIALS_USED);
+            if (tuIdx != -1) trialsUsed = cursor.getInt(tuIdx);
+
             cursor.close();
             return new UserProfile(userId, name, email, phone, contactName, contactPhone, contactEmail,
-                    phase, streak, cycleTracking, lastPeriodDate, periodDays, cycleDays, persona);
+                    phase, streak, cycleTracking, lastPeriodDate, periodDays, cycleDays, persona,
+                    subPlan, subExpiresAt, trialsUsed);
         }
         if (cursor != null) cursor.close();
         return null;
@@ -445,6 +503,32 @@ public class AntaraDatabaseHelper extends SQLiteOpenHelper {
         cv.put(COL_USER_PERSONA, personaKey != null ? personaKey.trim() : "");
         int rows = db.update(TABLE_USERS, cv, COL_USER_ID + "=?", new String[]{String.valueOf(userId)});
         return rows > 0;
+    }
+
+    public boolean updateSubscription(long userId, String planKey, long expiresAtMs) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put(COL_USER_SUB_PLAN, planKey != null ? planKey.trim() : "free_trial");
+        cv.put(COL_USER_SUB_EXPIRES_AT, expiresAtMs);
+        int rows = db.update(TABLE_USERS, cv, COL_USER_ID + "=?", new String[]{String.valueOf(userId)});
+        return rows > 0;
+    }
+
+    public int incrementFreeTrialsUsed(long userId) {
+        if (userId <= 0) return 0;
+        SQLiteDatabase db = this.getWritableDatabase();
+        int current = 0;
+        Cursor c = db.query(TABLE_USERS, new String[]{COL_USER_TRIALS_USED},
+                COL_USER_ID + "=?", new String[]{String.valueOf(userId)}, null, null, null);
+        if (c != null && c.moveToFirst()) {
+            current = c.getInt(0);
+            c.close();
+        }
+        int next = current + 1;
+        ContentValues cv = new ContentValues();
+        cv.put(COL_USER_TRIALS_USED, next);
+        db.update(TABLE_USERS, cv, COL_USER_ID + "=?", new String[]{String.valueOf(userId)});
+        return next;
     }
 
     public boolean updateCycleSettings(long userId, boolean trackingEnabled, String lastPeriodDate,

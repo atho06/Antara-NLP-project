@@ -26,6 +26,7 @@ import com.antara.app.utils.CycleTrackerHelper;
 import com.antara.app.utils.EmergencyContactHelper;
 import com.antara.app.utils.PasswordToggleHelper;
 import com.antara.app.utils.PersonaHelper;
+import com.antara.app.utils.SubscriptionHelper;
 import com.antara.app.utils.ThemeHelper;
 
 import java.util.Random;
@@ -38,6 +39,8 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView tvCurrentCycle;
     private TextView tvCurrentPersona, tvCurrentPersonaDesc;
     private Button btnChangePersona;
+    private TextView tvCurrentSubscription;
+    private Button btnManageSubscription;
     private TextView btnLogout;
     private TextView btnDeleteAccount;
 
@@ -77,6 +80,8 @@ public class SettingsActivity extends AppCompatActivity {
         tvCurrentPersona = findViewById(R.id.tv_current_persona);
         tvCurrentPersonaDesc = findViewById(R.id.tv_current_persona_desc);
         btnChangePersona = findViewById(R.id.btn_change_persona);
+        tvCurrentSubscription = findViewById(R.id.tv_current_subscription);
+        btnManageSubscription = findViewById(R.id.btn_manage_subscription);
         btnLogout = findViewById(R.id.btn_settings_logout);
         btnDeleteAccount = findViewById(R.id.btn_settings_delete_account);
 
@@ -101,6 +106,12 @@ public class SettingsActivity extends AppCompatActivity {
         View rowPersona = findViewById(R.id.row_settings_persona);
         if (rowPersona != null) rowPersona.setOnClickListener(openPersonaPicker);
         if (btnChangePersona != null) btnChangePersona.setOnClickListener(openPersonaPicker);
+
+        View.OnClickListener openSubscription = v ->
+                startActivity(new Intent(SettingsActivity.this, SubscriptionActivity.class));
+        View rowSub = findViewById(R.id.row_settings_subscription);
+        if (rowSub != null) rowSub.setOnClickListener(openSubscription);
+        if (btnManageSubscription != null) btnManageSubscription.setOnClickListener(openSubscription);
 
         TextView tvSettingsVersion = findViewById(R.id.tv_settings_version);
         if (tvSettingsVersion != null) {
@@ -276,6 +287,9 @@ public class SettingsActivity extends AppCompatActivity {
             }
             if (tvCurrentPersonaDesc != null) {
                 tvCurrentPersonaDesc.setText(persona.description);
+            }
+            if (tvCurrentSubscription != null) {
+                tvCurrentSubscription.setText(SubscriptionHelper.getPlanStatusSummary(profile));
             }
         }
     }

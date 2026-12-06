@@ -47,6 +47,7 @@ import com.antara.app.utils.EmergencyContactHelper;
 import com.antara.app.utils.GroundingExerciseHelper;
 import com.antara.app.utils.NetworkHelper;
 import com.antara.app.utils.PersonaHelper;
+import com.antara.app.utils.SubscriptionHelper;
 import com.antara.app.utils.ThemeHelper;
 
 import java.text.SimpleDateFormat;
@@ -87,6 +88,7 @@ public class ChatActivity extends AppCompatActivity {
     private boolean isSessionFinished = false;
     private boolean isRequestInFlight = false;
     private boolean lastBotMessageWasError = false;
+    private boolean hasConsumedTrialThisSession = false;
     private long currentSessionId = -1L;
 
     // Cycle Onboarding Chat State (0 = inactive, 1 = start date, 2 = period days, 3 = cycle length)
@@ -156,6 +158,7 @@ public class ChatActivity extends AppCompatActivity {
         DraftSessionManager.DraftSession draft = isResume ? DraftSessionManager.getDraft(this, sessionManager.getUserId()) : null;
 
         if (isResume && draft != null) {
+            hasConsumedTrialThisSession = true;
             category = draft.category;
             durationMinutes = draft.durationMinutes;
             secondsElapsed = draft.secondsElapsed;
@@ -188,6 +191,16 @@ public class ChatActivity extends AppCompatActivity {
             targetSeconds = durationMinutes * 60;
 
             AntaraDatabaseHelper.UserProfile initProfile = dbHelper.getUserProfile(sessionManager.getUserId());
+            if (!SubscriptionHelper.canStartReflection(initProfile)) {
+                Intent subIntent = new Intent(ChatActivity.this, SubscriptionActivity.class);
+                subIntent.putExtra(SubscriptionActivity.EXTRA_FROM_LIMIT_GATE, true);
+                subIntent.putExtra(SubscriptionActivity.EXTRA_LAUNCH_CHAT_AFTER, true);
+                subIntent.putExtra(SubscriptionActivity.EXTRA_CHAT_DURATION, durationMinutes);
+                subIntent.putExtra(SubscriptionActivity.EXTRA_CHAT_CATEGORY, category);
+                startActivity(subIntent);
+                finish();
+                return;
+            }
             String personaKey = (initProfile != null && PersonaHelper.isValidKey(initProfile.companionPersona))
                     ? initProfile.companionPersona
                     : sessionManager.getCompanionPersona();
@@ -520,10 +533,18 @@ public class ChatActivity extends AppCompatActivity {
             return;
         }
 
-        // 1. Add User Message
+        // 1. Add User Message & consume 1 free trial on first user turn of a new session
         messageList.add(new ChatMessage(userText, true));
         chatAdapter.notifyLastMessageInserted();
         rvChat.smoothScrollToPosition(chatAdapter.getLastAdapterPosition());
+        if (!hasConsumedTrialThisSession) {
+            hasConsumedTrialThisSession = true;
+            long uid = sessionManager.getUserId();
+            AntaraDatabaseHelper.UserProfile p = dbHelper.getUserProfile(uid);
+            if (p != null && !SubscriptionHelper.hasActivePaidPlan(p)) {
+                dbHelper.incrementFreeTrialsUsed(uid);
+            }
+        }
 
         if ("i'd like to track my cycle".equalsIgnoreCase(userText.trim())
                 || "track my cycle".equalsIgnoreCase(userText.trim())

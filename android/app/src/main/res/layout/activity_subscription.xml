@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Antara.Screen.Scroll"
+    android:background="?attr/antaraBackground">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <ImageButton
+                android:id="@+id/btn_sub_back"
+                style="@style/Antara.IconButton"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:contentDescription="@string/cd_back"
+                android:src="@drawable/ic_arrow_back" />
+
+            <View
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_centerHorizontal="true"
+                android:background="@drawable/motif_breath"
+                android:importantForAccessibility="no" />
+        </RelativeLayout>
+
+        <TextView
+            style="@style/Antara.Text.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_m"
+            android:text="ANTARA CARE PLANS" />
+
+        <TextView
+            android:id="@+id/tv_sub_title"
+            style="@style/Antara.Text.Display"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_s"
+            android:text="Choose your plan" />
+
+        <TextView
+            android:id="@+id/tv_sub_subtitle"
+            style="@style/Antara.Text.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_s"
+            android:text="Start with 5 free AI reflection sessions, or unlock unlimited reflections monthly or yearly." />
+
+        <LinearLayout
+            style="@style/Antara.Panel.Sage"
+            android:layout_marginTop="@dimen/space_group">
+
+            <TextView
+                style="@style/Antara.Text.Label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="YOUR CURRENT STATUS" />
+
+            <TextView
+                android:id="@+id/tv_sub_current_status"
+                style="@style/Antara.Text.BodyStrong"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Free Trial • 5 of 5 free trials left" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/container_sub_plans"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_m"
+            android:orientation="vertical" />
+
+        <Button
+            android:id="@+id/btn_sub_continue"
+            style="@style/Antara.Button.Primary"
+            android:layout_marginTop="@dimen/space_section"
+            android:text="Continue" />
+
+        <TextView
+            style="@style/Antara.Text.Caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_group"
+            android:gravity="center"
+            android:text="Journal, Insights, Settings, and Get Support (helplines &amp; trusted contact) always stay 100% free." />
+    </LinearLayout>
+</ScrollView>
