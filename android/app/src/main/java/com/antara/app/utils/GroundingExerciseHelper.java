@@ -4,7 +4,12 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.content.Context;
+import android.os.Build;
 import android.os.CountDownTimer;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -250,6 +255,17 @@ public class GroundingExerciseHelper {
         tvCountdown.setGravity(Gravity.CENTER);
         container.addView(tvCountdown);
 
+        TextView tvHapticHint = new TextView(activity);
+        tvHapticHint.setText("Gentle pulsing vibration synced with your breath");
+        tvHapticHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        tvHapticHint.setTextColor(ContextCompat.getColor(activity, R.color.text_muted));
+        tvHapticHint.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        hintLp.topMargin = dpToPx(activity, 6);
+        tvHapticHint.setLayoutParams(hintLp);
+        container.addView(tvHapticHint);
+
         ObjectAnimator sx = ObjectAnimator.ofFloat(ring, View.SCALE_X, 0.78f, 1.25f);
         sx.setDuration(4000);
         sx.setRepeatMode(ValueAnimator.REVERSE);
@@ -264,6 +280,8 @@ public class GroundingExerciseHelper {
         animSet.setInterpolator(new AccelerateDecelerateInterpolator());
         animSet.playTogether(sx, sy);
 
+        final Vibrator vibrator = getVibrator(activity);
+
         final AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(plan.title)
                 .setView(container)
@@ -275,6 +293,7 @@ public class GroundingExerciseHelper {
 
         dialog.setOnShowListener(d -> {
             animSet.start();
+            startBreathingPulseVibration(vibrator);
             timerHolder[0] = new CountDownTimer(plan.durationSeconds * 1000L, 1000L) {
                 @Override
                 public void onTick(long millisUntilFinished) {
@@ -287,6 +306,7 @@ public class GroundingExerciseHelper {
 
                 @Override
                 public void onFinish() {
+                    stopBreathingVibration(vibrator);
                     animSet.cancel();
                     if (dialog.isShowing()) dialog.dismiss();
                     if (onCompleted != null) onCompleted.run();
@@ -295,13 +315,77 @@ public class GroundingExerciseHelper {
 
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 if (timerHolder[0] != null) timerHolder[0].cancel();
+                stopBreathingVibration(vibrator);
                 animSet.cancel();
                 dialog.dismiss();
                 if (onCompleted != null) onCompleted.run();
             });
         });
 
+        dialog.setOnDismissListener(d -> {
+            if (timerHolder[0] != null) timerHolder[0].cancel();
+            stopBreathingVibration(vibrator);
+            animSet.cancel();
+        });
+
         dialog.show();
+    }
+
+    @SuppressWarnings("deprecation")
+    private static Vibrator getVibrator(Context context) {
+        if (context == null) return null;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                VibratorManager vm = (VibratorManager) context.getApplicationContext()
+                        .getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                return vm != null ? vm.getDefaultVibrator() : null;
+            }
+            return (Vibrator) context.getApplicationContext().getSystemService(Context.VIBRATOR_SERVICE);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void startBreathingPulseVibration(Vibrator vibrator) {
+        if (vibrator == null) return;
+        try {
+            if (!vibrator.hasVibrator()) return;
+            // 8-second cycle (4s ascending inhale pulses every 500ms + 4s softening exhale pulses every 1000ms)
+            long[] timings = new long[]{
+                    60, 440, 70, 430, 80, 420, 90, 410,
+                    100, 400, 110, 390, 120, 380, 130, 370,
+                    110, 890, 90, 910, 70, 930, 55, 945
+            };
+            int[] amplitudes = new int[]{
+                    65, 0, 85, 0, 105, 0, 125, 0,
+                    145, 0, 165, 0, 180, 0, 195, 0,
+                    145, 0, 110, 0, 80, 0, 50, 0
+            };
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (vibrator.hasAmplitudeControl()) {
+                    vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, 0));
+                } else {
+                    vibrator.vibrate(VibrationEffect.createWaveform(timings, 0));
+                }
+            } else {
+                long[] legacyPattern = new long[]{
+                        0,
+                        60, 440, 70, 430, 80, 420, 90, 410,
+                        100, 400, 110, 390, 120, 380, 130, 370,
+                        110, 890, 90, 910, 70, 930, 55, 945
+                };
+                vibrator.vibrate(legacyPattern, 0);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private static void stopBreathingVibration(Vibrator vibrator) {
+        if (vibrator == null) return;
+        try {
+            vibrator.cancel();
+        } catch (Exception ignored) {}
     }
 
     private static int dpToPx(Activity activity, int dp) {
