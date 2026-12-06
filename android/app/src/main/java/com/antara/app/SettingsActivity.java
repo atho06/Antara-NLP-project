@@ -3,10 +3,12 @@ package com.antara.app;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.InputType;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -22,6 +24,7 @@ import com.antara.app.data.DraftSessionManager;
 import com.antara.app.data.SessionManager;
 import com.antara.app.utils.CycleTrackerHelper;
 import com.antara.app.utils.EmergencyContactHelper;
+import com.antara.app.utils.PasswordToggleHelper;
 import com.antara.app.utils.PersonaHelper;
 import com.antara.app.utils.ThemeHelper;
 
@@ -31,7 +34,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     private TextView tvAvatar, tvName, tvEmail, tvPhone;
     private TextView tvContactName, tvContactPhone, tvContactEmail;
-    private Button btnEditProfile, btnEditContact;
+    private Button btnEditProfile, btnChangePassword, btnEditContact;
     private TextView tvCurrentCycle;
     private TextView tvCurrentPersona, tvCurrentPersonaDesc;
     private Button btnChangePersona;
@@ -68,6 +71,7 @@ public class SettingsActivity extends AppCompatActivity {
         tvContactEmail = findViewById(R.id.tv_contact_email);
 
         btnEditProfile = findViewById(R.id.btn_edit_profile);
+        btnChangePassword = findViewById(R.id.btn_change_password);
         btnEditContact = findViewById(R.id.btn_edit_contact);
         tvCurrentCycle = findViewById(R.id.tv_current_cycle);
         tvCurrentPersona = findViewById(R.id.tv_current_persona);
@@ -106,6 +110,9 @@ public class SettingsActivity extends AppCompatActivity {
         loadProfileData();
 
         btnEditProfile.setOnClickListener(v -> promptVerificationForAction("updating personal details", this::showEditProfileDialog));
+        if (btnChangePassword != null) {
+            btnChangePassword.setOnClickListener(v -> promptVerificationForAction("changing your password", this::showChangePasswordDialog));
+        }
         btnEditContact.setOnClickListener(v -> promptVerificationForAction("updating support contact", this::showEditEmergencyContactDialog));
 
         View rowFeedback = findViewById(R.id.row_settings_feedback);
@@ -333,6 +340,83 @@ public class SettingsActivity extends AppCompatActivity {
         });
         builder.setNegativeButton("Cancel", null);
         builder.show();
+    }
+
+    private void showChangePasswordDialog() {
+        long userId = sessionManager.getUserId();
+        AntaraDatabaseHelper.UserProfile profile = dbHelper.getUserProfile(userId);
+        final String email = (profile != null && !profile.email.isEmpty())
+                ? profile.email.trim()
+                : sessionManager.getUserEmail().trim();
+        if (email.isEmpty()) {
+            Toast.makeText(this, "No email found for this account.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int pad = dpToPx(20);
+        layout.setPadding(pad, pad / 2, pad, pad / 2);
+
+        final EditText etNewPass = new EditText(this);
+        etNewPass.setHint("New password (at least 6 characters)");
+        etNewPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        etNewPass.setSingleLine(true);
+        FrameLayout newPassWrap = PasswordToggleHelper.wrapWithToggle(this, etNewPass);
+        layout.addView(newPassWrap);
+
+        final EditText etConfirmPass = new EditText(this);
+        etConfirmPass.setHint("Confirm new password");
+        etConfirmPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        etConfirmPass.setSingleLine(true);
+        FrameLayout confirmPassWrap = PasswordToggleHelper.wrapWithToggle(this, etConfirmPass);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dpToPx(10);
+        confirmPassWrap.setLayoutParams(lp);
+        layout.addView(confirmPassWrap);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Set new password")
+                .setMessage("Your email is verified. Enter your new password below.")
+                .setView(layout)
+                .setCancelable(false)
+                .setPositiveButton("Update password", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        dialog.setOnShowListener(d -> {
+            Button btnUpdate = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            btnUpdate.setOnClickListener(v -> {
+                String newPass = etNewPass.getText().toString().trim();
+                String confirmPass = etConfirmPass.getText().toString().trim();
+
+                if (newPass.length() < 6) {
+                    Toast.makeText(SettingsActivity.this, "Password must be at least 6 characters.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (!newPass.equals(confirmPass)) {
+                    Toast.makeText(SettingsActivity.this, "Passwords do not match.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                btnUpdate.setEnabled(false);
+                boolean localUpdated = dbHelper.updatePasswordByEmail(email, newPass);
+                String newHash = AntaraDatabaseHelper.hashPassword(newPass);
+
+                CloudSyncManager.updatePasswordInCloudAsync(SettingsActivity.this, email, newHash, (ok, msg) -> {
+                    btnUpdate.setEnabled(true);
+                    if (localUpdated || ok) {
+                        dialog.dismiss();
+                        Toast.makeText(SettingsActivity.this, "Password updated successfully.", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(SettingsActivity.this, "Could not update password. Please try again.", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            });
+        });
+
+        dialog.show();
     }
 
     private void showEditEmergencyContactDialog() {

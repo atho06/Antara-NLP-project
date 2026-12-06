@@ -237,6 +237,14 @@
                     android:layout_height="@dimen/control_height"
                     android:layout_marginTop="14dp"
                     android:text="Edit personal details" />
+
+                <Button
+                    android:id="@+id/btn_change_password"
+                    style="@style/Antara.Button.Pill.Soft"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/control_height"
+                    android:layout_marginTop="10dp"
+                    android:text="Change password" />
             </LinearLayout>
 
             <!-- APPEARANCE Section -->
